@@ -291,8 +291,8 @@ function Features() {
        <svg className="graph" viewBox="0 0 300 150" aria-hidden="true">
         <g fill="none" strokeWidth="2"><path className="edge" pathLength="1" d="M70 75 C 120 75, 130 35, 190 35" stroke="var(--ok)" /><path className="edge" pathLength="1" d="M70 75 C 120 75, 130 115, 190 115" stroke="var(--warn)" style={{ "--ed": ".3s" }} /></g>
         <g fontFamily="IBM Plex Sans" fontSize="12" fontWeight="600">
-         <rect x="10" y="60" width="74" height="30" rx="4" fill="var(--accent)" /><text x="47" y="79" textAnchor="middle" fill="var(--accent-fg)">6205-2RS</text>
-         <rect className="node" x="180" y="20" width="110" height="30" rx="4" fill="var(--ok-soft)" stroke="var(--ok)" /><text className="node" x="235" y="39" textAnchor="middle" fill="var(--ok)">6205-ZZ · drop-in</text>
+         <rect x="10" y="60" width="74" height="30" rx="4" fill="var(--accent)" /><text x="47" y="79" textAnchor="middle" fill="var(--accent-fg)">6205-ZZ</text>
+         <rect className="node" x="180" y="20" width="110" height="30" rx="4" fill="var(--ok-soft)" stroke="var(--ok)" /><text className="node" x="235" y="39" textAnchor="middle" fill="var(--ok)">6205-2RS · drop-in</text>
          <rect className="node" style={{ "--ed": ".3s" }} x="180" y="100" width="110" height="30" rx="4" fill="var(--warn-soft)" stroke="var(--warn)" /><text className="node" style={{ "--ed": ".3s" }} x="235" y="119" textAnchor="middle" fill="var(--warn)">6205 · verify</text>
         </g>
        </svg>
