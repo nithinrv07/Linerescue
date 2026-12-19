@@ -20,23 +20,24 @@ export function Dealer() {
       <div className="wrap dl">
         <div>
           <H2>The dealer's phone</H2>
-          <p>Open this view in a second browser window during the demo. When the engineer taps <b>Urgent</b>, the ping lands here and your YES or NO goes straight back to their screen.</p>
+          <p>Open this view in a second browser window during the demo. When the engineer requests shelf confirmation, your YES or NO goes straight back to their screen.</p>
           <ol className="steps">
             <li>Open this page in a second window of the same browser and pick <b>Dealer phone</b>. Put the two windows side by side.</li>
-            <li>On the main screen, search a part and tap <b>Urgent: ping the top 3</b>.</li>
-            <li>This phone rings as the top-ranked seller. Tap YES and the main screen locks the part and issues a gate pass.</li>
+            <li>On the main screen, search a part and tap <b>Request shelf confirmation</b>.</li>
+            <li>This phone rings as the top-ranked seller. Tap YES and the main screen issues a demo pickup pass.</li>
           </ol>
           <p className="small" aria-live="polite">{stat}</p>
         </div>
         <div className={`phone${c && c.st === "waiting" ? " ringing" : ""}`} key={c?.pid || "idle"}>
-          <div className="bar"><span>{c ? c.seller || "Dealer" : "Dealer"}</span><span>WhatsApp</span></div>
+          <div className="bar"><span>{c ? c.seller || "Dealer" : "Dealer"}</span><span>Teammate demo</span></div>
           <div className="chat" aria-live="polite">
             {!c && <div className="msg">No pings yet. Keep this screen open.</div>}
             {c && <div className="msg"><b>LineRescue</b> · {t}<br />Urgent: {c.part} needed {c.km} km away (Hingna MIDC). Your sheet: “{c.raw}”. Tap YES if it's on your shelf now.</div>}
             {c?.st === "waiting" && <div className="btns"><button className="alt" id="dyes" onClick={() => dealerAnswer("yes")}>YES, on the shelf</button><button onClick={() => dealerAnswer("no")}>NO</button></div>}
-            {c?.st === "yes" && <><div className="msg me">YES, on the shelf</div><div className="msg">Locked for 20 min. The buyer will show gate pass <b>{c.code}</b> at your counter. Collect payment by UPI on pickup.</div></>}
-            {c?.st === "no" && <><div className="msg me">NO</div><div className="msg">Thanks. We've marked it out of stock on your listing.</div></>}
-            {c?.st === "released" && <div className="msg">Thanks, {c.win || "another seller"} confirmed first. No action needed.</div>}
+            {c?.st === "yes" && <><div className="msg me">YES, on the shelf</div><div className="msg">Demo hold for 20 minutes. Pickup pass <b>{c.code}</b>.</div></>}
+            {c?.st === "no" && <><div className="msg me">NO</div><div className="msg">This demo listing has been marked out of stock.</div></>}
+            {c?.st === "collected" && <div className="msg">Demo pickup completed.</div>}
+            {c?.st === "released" && <div className="msg">This demo request is closed.</div>}
             {c?.st === "sent" && <><div className="msg me">{c.mine}</div><div className="msg small">Sending…</div></>}
           </div>
         </div>
@@ -79,12 +80,12 @@ function Import() {
   const opt = g.h.map((x, i) => <option key={i} value={i}>{x || "Column " + (i + 1)}</option>);
   const n1 = rows.filter((r) => r.dec && r.dec.method === "code rules").length, n2 = rows.filter((r) => r.dec && r.dec.method === "size lookup").length;
   const n4 = rows.filter((r) => r.dec && r.dec.ai).length, n3 = rows.length - n1 - n2 - n4;
-  const miss = rows.filter((r) => !r.dec && !(r.full in g.ai)).length, pub = rows.filter((r) => r.dec && r.qty > 0).length;
+  const miss = rows.filter((r) => !r.dec && !(r.full in g.ai)).length, pub = g.qty < 0 || g.qty === g.part ? 0 : rows.filter((r) => r.dec && r.qty !== null).length;
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease }}>
       <div className="row">
         <label style={{ margin: 0 }}>Part column <select value={g.part} onChange={(e) => setImpCol("part", e.target.value)}>{opt}</select></label>
-        <label style={{ margin: 0 }}>Quantity column <select value={g.qty} onChange={(e) => setImpCol("qty", e.target.value)}><option value="-1">None</option>{opt}</select></label>
+        <label style={{ margin: 0 }}>Quantity column <select value={g.qty} onChange={(e) => setImpCol("qty", e.target.value)}><option value="-1">Choose a quantity column</option>{opt}</select></label>
       </div>
       <div className="sum">
         <div><b>{n1}</b><span className="small">decoded by code rules</span></div>
@@ -103,13 +104,13 @@ function Import() {
             <td data-l="Sheet says">{r.full}</td>
             <td data-l="Becomes">{r.dec ? <><b>{r.dec.label}</b><br /><span className="small">{r.dec.spec}</span></> : <span className="small">Not a part we can decode yet</span>}</td>
             <td data-l="How">{r.dec ? <span className={`tag ${r.dec.ai ? "t-ai" : "t-exact"}`}>{r.dec.method}{r.dec.ai ? " · " + Math.round(r.dec.conf * 100) + "%" : ""}</span> : <span className="tag t-verify">review</span>}</td>
-            <td data-l="Qty">{r.qty}</td>
+            <td data-l="Qty">{r.qty ?? "Review"}</td>
           </tr>
         ))}</tbody>
       </table></Reveal>
       <div className="row" style={{ marginTop: 14 }}>
-        <button className="go" onClick={publish} disabled={E.pubBusy || !pub}>Publish {pub} listings</button>
-        <span className="small" aria-live="polite">{E.pubMsg || "Rows needing review stay private until the seller fixes them."}</span>
+        <button className="go" onClick={publish} disabled={E.pubBusy || !pub}>Update stock from {pub} rows</button>
+        <span className="small" aria-live="polite">{E.pubMsg || "Choose a quantity column. Blank or invalid quantities stay out of search."}</span>
       </div>
     </motion.div>
   );
@@ -136,16 +137,16 @@ export function Cluster() {
     <section className="view band" id="v-cluster">
       <div className="wrap">
         <H2>Hingna MIDC cluster</H2>
-        <p className="small">{c.counts.dealer} dealers, {c.counts.factory} factories and {c.counts.repair} repair shops live · {c.counts.listings} listings</p>
+        <p className="small">{c.counts.dealer} dealers, {c.counts.factory} factories and {c.counts.repair} demo repair shops · {c.counts.listings} listings</p>
         <Reveal className="kpi">
-          <div><b><CountUp value={c.ord.length} /></b><span className="small">orders closed</span></div>
-          <div><b><CountUp value={c.med} suffix=" min" /></b><span className="small">median time to hand</span></div>
-          <div><b><CountUp value={Math.round((c.yes / Math.max(1, c.sent)) * 100)} suffix="%" /></b><span className="small">pings answered YES</span></div>
-          <div><b><CountUp value={Math.round(c.saved)} suffix=" h" /></b><span className="small">line hours saved vs your usual wait</span></div>
+          <div><b><CountUp value={c.closed} /></b><span className="small">demo pickups</span></div>
+          <div><b><CountUp value={c.med} suffix=" min" /></b><span className="small">median demo time to pickup</span></div>
+          <div><b><CountUp value={Math.round((c.yes / Math.max(1, c.sent)) * 100)} suffix="%" /></b><span className="small">demo pings answered YES</span></div>
+          <div><b><CountUp value={Math.round(c.saved)} suffix=" h" /></b><span className="small">estimated sourcing hours saved</span></div>
         </Reveal>
         <div className="two">
           <div>
-            <H3>Time to hand per order (min)</H3>
+            <H3>Demo and sample pickup times (min)</H3>
             <Reveal y={0} amount={0.2} className="bars">{c.ord.map((o, i) => (
               <div key={o.id || "s" + i}><span>{o.part}{o.sample ? <> <span className="small">sample</span></> : null}</span><i style={{ "--i": i, width: `${Math.min(100, ((+o.tth || 0) / c.mx) * 100)}%` }} /><span>{o.tth} min</span></div>
             ))}</Reveal>
@@ -166,7 +167,7 @@ export function Cluster() {
             ))}</Reveal>
           </div>
         </div>
-        <p className="small" style={{ marginTop: 24 }}>Entries marked "sample" are made-up history to show the dashboard. Orders, misses, pings and new stock are saved in this browser.</p>
+        <p className="small" style={{ marginTop: 24 }}>Sample history appears in the charts. The totals summarize browser demo activity. Pickup time is measured in the demo and savings use the baseline above.</p>
         <div className="row">
           <button onClick={() => { if (!arm) { setArm(true); return; } setArm(false); wipe(); }}>{arm ? "Click again to clear every saved order, miss and listing" : "Clear saved demo data"}</button>
           <span className="small" aria-live="polite">{E.wipeMsg}</span>

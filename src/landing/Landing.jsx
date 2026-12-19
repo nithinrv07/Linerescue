@@ -94,16 +94,16 @@ function Hero() {
     <section className="hero" ref={hero}>
      <div className="container hero-in">
       <motion.div className="hero-copy" style={still ? undefined : { y: copyY, opacity: copyO }}>
-       <TextReveal as="h1" mount delay={0.1} gap={0.06} className="hero-h">Your line is down. The part is 2 km away.</TextReveal>
-       <Reveal as="p" delay={0.45} className="lede">LineRescue finds the exact spare on a nearby shelf, confirms it on WhatsApp and gets it into your engineer's hands in minutes. Built for the SME plants of Hingna, Butibori and MIHAN in Nagpur.</Reveal>
+       <TextReveal as="h1" mount delay={0.1} gap={0.06} className="hero-h">Find nearby factory spares.</TextReveal>
+       <Reveal as="p" delay={0.45} className="lede">Identify the part, check nearby stock, and request a pickup hold. Explore the prototype with sample inventory from Nagpur's industrial clusters.</Reveal>
        <Reveal as="div" delay={0.6} className="cta-row">
-        <a className="btn btn-primary" href="/app/">Find a part now
+        <a className="btn btn-primary" href="/app/">Open breakdown search
          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
-        <a className="btn btn-ghost" href="/app/#dealer">Try the dealer phone</a>
+        <a className="btn btn-ghost" href="/app/#dealer">Try the dealer view</a>
        </Reveal>
       </motion.div>
       <motion.div className="scene-wrap" style={still ? undefined : { y: sceneY, scale: sceneS }}>
-       <div className={sceneClass} id="scene" ref={scene} role="img" aria-label="Animation: a bearing code is decoded, nearby dealers light up on a radar, the closest one replies YES on WhatsApp and a courier route draws to the plant, ending in a gate pass.">
+       <div className={sceneClass} id="scene" ref={scene} role="img" aria-label="Animation: a bearing code is decoded, nearby dealers light up on a radar, the closest one replies YES in the demo and a courier route draws to the plant, ending in a gate pass.">
         <svg className="scene-svg" viewBox="0 0 640 560" aria-hidden="true">
          <defs>
           <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.1" fill="rgb(255 255 255 / .07)" /></pattern>
@@ -159,14 +159,14 @@ function Hero() {
 
     
         <div className="card card-dna" aria-hidden="true">
-         <div className="card-top"><span className="label">Part DNA</span><span className="muted xs">typed “brg 25x52 sealed”</span></div>
-         <b className="code">6205-2RS</b>
+         <div className="card-top"><span className="label">Part DNA</span><span className="muted xs">typed “SKF 6205-2RSH”</span></div>
+         <b className="code">6205-2RSH</b>
          <span className="muted sm">Deep-groove ball bearing · 25 × 52 × 15 mm · rubber-sealed</span>
          <div className="meter"><i style={{ "--w": ".97" }}></i></div><span className="xs muted">confidence 97%</span>
         </div>
         <div className="card card-chat" aria-hidden="true">
-         <div className="chat-head"><span className="avatar">SB</span><div><b>Shree Bearing House</b><span className="xs muted">WhatsApp · 2.1 km</span></div></div>
-         <div className="bubble in">Urgent: <b>6205-2RS</b> needed 2.1 km away. On your shelf now?</div>
+         <div className="chat-head"><span className="avatar">SB</span><div><b>Shree Bearing House</b><span className="xs muted">Demo dealer · 2.1 km</span></div></div>
+         <div className="bubble in">Urgent: <b>SKF 6205-2RSH</b> needed 2.1 km away. On your shelf now?</div>
          <div className="bubble out">YES, on the shelf <span className="ticks">✓✓</span></div>
         </div>
         <div className="card card-pass" aria-hidden="true">
@@ -193,11 +193,11 @@ function Decode() {
        <thead><tr><th scope="col">Typed</th><th scope="col">Read as</th><th scope="col">How</th></tr></thead>
        <motion.tbody variants={stagger(0.12)} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.3 }}>
         <motion.tr variants={stagger(0.18)}><motion.td variants={fade}>brg 6205 2rs nbc</motion.td><motion.td variants={fade}>6205-2RS</motion.td><motion.td variants={fade}>code rules · 97%</motion.td></motion.tr>
-        <motion.tr variants={stagger(0.18)}><motion.td variants={fade}>SKF 6205-2RSH</motion.td><motion.td variants={fade}>6205-2RS</motion.td><motion.td variants={fade}>code rules · 97%</motion.td></motion.tr>
+        <motion.tr variants={stagger(0.18)}><motion.td variants={fade}>SKF 6205-2RSH</motion.td><motion.td variants={fade}>6205-2RSH</motion.td><motion.td variants={fade}>code rules · 97%</motion.td></motion.tr>
         <motion.tr variants={stagger(0.18)}><motion.td variants={fade}>बेयरिंग 6205 2RS</motion.td><motion.td variants={fade}>6205-2RS</motion.td><motion.td variants={fade}>code rules · 97%</motion.td></motion.tr>
         <motion.tr variants={stagger(0.18)}><motion.td variants={fade}>Bearing 25x52x15 sealed</motion.td><motion.td variants={fade}>6205-2RS</motion.td><motion.td variants={fade}>size lookup · 90%</motion.td></motion.tr>
         <motion.tr variants={stagger(0.18)}><motion.td variants={fade}>BRG.6206 Z Z</motion.td><motion.td variants={fade}>6206-ZZ</motion.td><motion.td variants={fade}>code rules · 97%</motion.td></motion.tr>
-        <motion.tr variants={stagger(0.18)}><motion.td variants={fade}>6305ZZC3</motion.td><motion.td variants={fade}>6305-ZZ</motion.td><motion.td variants={fade}>code rules · 97%</motion.td></motion.tr>
+        <motion.tr variants={stagger(0.18)}><motion.td variants={fade}>6305ZZC3</motion.td><motion.td variants={fade}>6305-ZZ/C3</motion.td><motion.td variants={fade}>code rules · 97%</motion.td></motion.tr>
         <motion.tr variants={stagger(0.18)}><motion.td variants={fade}>bearing 30 x 72</motion.td><motion.td variants={fade}>6306</motion.td><motion.td variants={fade}>size lookup · 80%</motion.td></motion.tr>
        </motion.tbody>
       </table>
@@ -209,9 +209,9 @@ function Decode() {
 function Figures() {
   return (
     <motion.section className="figures container" aria-label="Prototype figures" variants={stagger(0.1)} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.4 }}>
-     <motion.div variants={rise} className="fig"><b>12 min</b><span>to part in hand from the top-ranked dealer in the demo</span></motion.div>
-     <motion.div variants={rise} className="fig"><b>3 at once</b><span>dealers pinged on WhatsApp, the first YES locks the part</span></motion.div>
-     <motion.div variants={rise} className="fig"><b>88%</b><span>of 40 messy lines decoded by rules alone, before any AI</span></motion.div>
+     <motion.div variants={rise} className="fig"><b>12 min</b><span>estimated pickup in the illustrated pickup scenario</span></motion.div>
+     <motion.div variants={rise} className="fig"><b>1 tap</b><span>to request a shelf check in the dealer demo</span></motion.div>
+     <motion.div variants={rise} className="fig"><b>40 lines</b><span>in the built-in decoder sample</span></motion.div>
      <motion.div variants={rise} className="fig"><b>11 sellers</b><span>in the sample cluster: dealers, factories and repair shops</span></motion.div>
      <motion.p variants={fade} className="fig-note">Figures from the prototype's sample data, not field results.</motion.p>
     </motion.section>
@@ -247,13 +247,13 @@ function How() {
         <div className="step-art" aria-hidden="true">
          <svg viewBox="0 0 160 120"><rect x="20" y="14" width="120" height="92" rx="12" fill="var(--surface-3)" /><g className="bub b1"><rect x="32" y="26" width="72" height="18" rx="9" fill="var(--surface)" /><rect x="40" y="33" width="44" height="4" rx="2" fill="var(--muted)" /></g><g className="bub b2"><rect x="32" y="51" width="72" height="18" rx="9" fill="var(--surface)" /><rect x="40" y="58" width="36" height="4" rx="2" fill="var(--muted)" /></g><g className="bub b3"><rect x="56" y="76" width="72" height="18" rx="9" fill="var(--ok)" /><path d="M106 85l4 4 8-8" stroke="var(--ok-fg)" strokeWidth="2.4" fill="none" strokeLinecap="round" /><rect x="64" y="83" width="30" height="4" rx="2" fill="var(--ok-fg)" opacity=".6" /></g></svg>
         </div>
-        <div><span className="step-n">03</span><h3>Ping the top three on WhatsApp</h3><p>One tap sends an urgent YES/NO to the three best holders. The dealer doesn't install anything. The first YES locks the part on their shelf for 20 minutes.</p></div>
+        <div><span className="step-n">03</span><h3>Request a shelf check</h3><p>A teammate answers YES or NO in a second browser tab. A YES issues a demo pickup pass with a 20-minute timer.</p></div>
        </Reveal>
        <Reveal as="li" className="step">
         <div className="step-art" aria-hidden="true">
          <svg viewBox="0 0 160 120"><rect x="20" y="14" width="120" height="92" rx="12" fill="var(--surface-3)" /><rect x="36" y="28" width="88" height="42" rx="8" fill="var(--ok-soft)" stroke="var(--ok)" strokeWidth="1.5" /><text x="80" y="55" textAnchor="middle" fontFamily="IBM Plex Mono, monospace" fontSize="17" fontWeight="700" fill="var(--ok)">LR-4121</text><g className="belt"><rect x="30" y="84" width="100" height="10" rx="5" fill="var(--surface)" /><g className="belt-stripes" fill="var(--muted)" opacity=".5"><rect x="28" y="86" width="6" height="6" rx="1" /><rect x="44" y="86" width="6" height="6" rx="1" /><rect x="60" y="86" width="6" height="6" rx="1" /><rect x="76" y="86" width="6" height="6" rx="1" /><rect x="92" y="86" width="6" height="6" rx="1" /><rect x="108" y="86" width="6" height="6" rx="1" /><rect x="124" y="86" width="6" height="6" rx="1" /></g></g></svg>
         </div>
-        <div><span className="step-n">04</span><h3>Gate pass, pickup, line back</h3><p>The engineer shows a gate pass code at the counter and pays by UPI. If a neighbouring factory lends the part through the Cluster Spares Pool, a replacement order is raised for them.</p></div>
+        <div><span className="step-n">04</span><h3>Demo pass and pickup</h3><p>The prototype issues a demo pass and logs the pickup. It also illustrates what a factory loan could look like.</p></div>
        </Reveal>
       </ol>
      </div>
@@ -287,13 +287,13 @@ function Features() {
        </div>
       </Reveal>
       <Reveal as="article" delay={0.06} className="tile t-sub">
-       <div className="tile-copy"><h3>Safe-substitute graph</h3><p>If the exact part isn't near, it shows what fits: a drop-in or a part to check first, never a guess.</p></div>
+       <div className="tile-copy"><h3>Check bearing variants</h3><p>Find the exact designation and flag similar listings that need a closer look, including different clearance or seals.</p></div>
        <svg className="graph" viewBox="0 0 300 150" aria-hidden="true">
         <g fill="none" strokeWidth="2"><path className="edge" pathLength="1" d="M70 75 C 120 75, 130 35, 190 35" stroke="var(--ok)" /><path className="edge" pathLength="1" d="M70 75 C 120 75, 130 115, 190 115" stroke="var(--warn)" style={{ "--ed": ".3s" }} /></g>
         <g fontFamily="IBM Plex Sans" fontSize="12" fontWeight="600">
-         <rect x="10" y="60" width="74" height="30" rx="4" fill="var(--accent)" /><text x="47" y="79" textAnchor="middle" fill="var(--accent-fg)">6205-ZZ</text>
-         <rect className="node" x="180" y="20" width="110" height="30" rx="4" fill="var(--ok-soft)" stroke="var(--ok)" /><text className="node" x="235" y="39" textAnchor="middle" fill="var(--ok)">6205-2RS · drop-in</text>
-         <rect className="node" style={{ "--ed": ".3s" }} x="180" y="100" width="110" height="30" rx="4" fill="var(--warn-soft)" stroke="var(--warn)" /><text className="node" style={{ "--ed": ".3s" }} x="235" y="119" textAnchor="middle" fill="var(--warn)">6205 · verify</text>
+         <rect x="10" y="60" width="74" height="30" rx="4" fill="var(--accent)" /><text x="47" y="79" textAnchor="middle" fill="var(--accent-fg)">6205-2RSH</text>
+         <rect className="node" x="180" y="20" width="110" height="30" rx="4" fill="var(--ok-soft)" stroke="var(--ok)" /><text className="node" x="235" y="39" textAnchor="middle" fill="var(--ok)">6205-2RSH · exact</text>
+         <rect className="node" style={{ "--ed": ".3s" }} x="180" y="100" width="110" height="30" rx="4" fill="var(--warn-soft)" stroke="var(--warn)" /><text className="node" style={{ "--ed": ".3s" }} x="235" y="119" textAnchor="middle" fill="var(--warn)">C3 · verify</text>
         </g>
        </svg>
       </Reveal>
@@ -302,7 +302,7 @@ function Features() {
        <div className={`toggle-demo${flip ? " flip" : ""}`} aria-hidden="true"><span className="opt">Fetch new · 2 days</span><span className="switch"><i></i></span><span className="opt on">Rewind · next day</span></div>
       </Reveal>
       <Reveal as="article" delay={0.06} className="tile t-pool">
-       <div className="tile-copy"><h3>Cluster Spares Pool</h3><p>Factories lend each other idle spares, with a hold amount and an automatic replacement order.</p></div>
+       <div className="tile-copy"><h3>Cluster Spares Pool</h3><p>The prototype illustrates a factory-to-factory loan with a refundable hold and a replacement order.</p></div>
        <svg className="pool" viewBox="0 0 300 120" aria-hidden="true">
         <g fill="var(--surface-3)" stroke="var(--line-2)"><path d="M30 90V52l20-12v12l20-12v12l20-12v50z" /><path d="M210 90V52l20-12v12l20-12v12l20-12v50z" /></g>
         <path id="arc" d="M80 48 C 120 0, 180 0, 220 48" fill="none" stroke="var(--line-2)" strokeDasharray="4 5" />
@@ -350,7 +350,7 @@ function DealerPhone() {
      <div className="container dealer-in">
       <Reveal as="div" className="dealer-copy">
        <TextReveal id="dealer-h" className="h2">What the dealer sees</TextReveal>
-       <p className="muted">No app to install and no portal to log in to. A WhatsApp message arrives, the dealer checks the shelf and taps a button. The engineer's screen updates the same second.</p>
+       <p className="muted">Open the demo in two tabs of the same browser. Your teammate plays the dealer and taps YES or NO. The engineer?s view updates immediately.</p>
        <ol className="mini-steps">
         <li>Open the app in two windows side by side.</li>
         <li>In one, pick <b>Dealer phone</b>. In the other, search a part and tap <b>Urgent</b>.</li>
@@ -363,10 +363,10 @@ function DealerPhone() {
         <div className="notch"></div>
         <div className="phone-head"><span className="avatar">LR</span><div><b>LineRescue</b><span className="xs muted">online</span></div></div>
         <div className="thread">
-         <div className="bubble in pb1">Urgent: <b>Ball bearing 6205-2RS</b> needed 2.1 km away (Hingna MIDC). Your sheet says “SKF 6205-2RSH”, qty 6. On the shelf now?</div>
+         <div className="bubble in pb1">Urgent: <b>SKF 6205-2RSH</b> needed 2.1 km away (Hingna MIDC). Your sheet says “SKF 6205-2RSH”, qty 6. On the shelf now?</div>
          <div className="btn-pair pb2"><span className="yes">YES, on the shelf</span><span className="no">NO</span></div>
          <div className="bubble out pb3">YES, on the shelf <span className="ticks">✓✓</span></div>
-         <div className="bubble in pb4">Locked for 20 min. The buyer will show gate pass <b>LR-4121</b> at your counter. Collect payment by UPI on pickup.</div>
+         <div className="bubble in pb4">Demo hold for 20 minutes. The pickup pass is <b>LR-4121</b>.</div>
         </div>
        </div>
       </motion.div>
@@ -384,7 +384,7 @@ function Proof() {
        <h3><span className="ok-dot"></span>Real</h3>
        <ul>
         <li>Part DNA decoding of codes, sizes, shorthand and Hindi or Marathi text, in the browser</li>
-        <li>Time-to-hand ranking, safe substitutes and Fix-or-Fetch over the sample cluster</li>
+        <li>Estimated pickup ranking, part verification and Fix-or-Fetch over the sample cluster</li>
         <li>Claude reading messy text, stock sheets and part photos, when the site's AI key is set</li>
         <li>Ping, YES and gate pass between two live windows</li>
         <li>Stock sheet import (CSV or Excel), dashboard, miss log and a 40-line accuracy test</li>
@@ -394,7 +394,7 @@ function Proof() {
        <h3><span className="warn-dot"></span>Simulated</h3>
        <ul>
         <li>Dealers, factories and their stock are made-up sample data</li>
-        <li>WhatsApp is shown as a phone view; no real messages are sent</li>
+        <li>Messaging, payment and courier dispatch are simulated</li>
         <li>The two dealers other than the live phone answer on their own</li>
         <li>Pool hold amounts and replacement orders are mock</li>
         <li>Saved orders stay in the visitor's own browser</li>

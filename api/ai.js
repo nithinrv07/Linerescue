@@ -1,14 +1,17 @@
 // LineRescue AI endpoint: reads part text, stock-sheet lines and part photos with Claude.
-// The prompts live here on the server, so this endpoint can't be used as a general chat proxy.
-// Needs ANTHROPIC_API_KEY set in the Vercel project's environment variables.
-// Without it, GET reports {ai:false} and the page runs on its rule-based matcher only.
+// Claude calls are available only when a shared request budget is configured.
 import Anthropic from "@anthropic-ai/sdk";
 
 const MODEL = process.env.LR_MODEL || "claude-opus-5-5";
-const client = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
+const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
+const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+const dailyLimit = Number(process.env.LR_AI_DAILY_LIMIT || 100);
+const client = process.env.ANTHROPIC_API_KEY && redisUrl && redisToken && Number.isSafeInteger(dailyLimit) && dailyLimit > 0
+  ? new Anthropic()
+  : null;
 
 const FORMAT = `Map it to ONE canonical string in exactly one of these forms:
-- deep-groove ball bearing: series and bore code, then -2RS if rubber-sealed, -ZZ if metal-shielded, nothing if not stated. Examples: "6205-2RS", "6304-ZZ", "6206". Convert sizes to the code (25 mm bore, 52 mm OD = 6205; 30 bore, 72 OD = 6306).
+- deep-groove ball bearing: preserve the full visible bearing designation, including the seal or shield suffix and clearance. Do not invent missing markings. Examples: "6205-2RSH/C3", "6304-ZZ", "6206". Convert sizes to the code (25 mm bore, 52 mm OD = 6205; 30 bore, 72 OD = 6306).
 - V-belt: section-length, e.g. "B-52", "SPZ-1000". Spoken numbers count ("B fifty two" = "B-52").
 - contactor: "contactor <amps>A <coil volts>V", volts left out if not stated, e.g. "contactor 32A 415V". Catalogue numbers count (Schneider LC1D32 = 32 A).
 - oil seal: "oil seal <shaft>x<bore>x<width>" in mm.
@@ -32,13 +35,26 @@ function prompt(kind, body) {
     body.lines.map((t, i) => `${i}. ${t}`).join("\n");
 }
 
-// Best-effort per-instance limit, so a shared demo link can't run up the bill.
-const hits = new Map();
-function limited(ip) {
-  const now = Date.now(), a = (hits.get(ip) || []).filter((t) => now - t < 60_000);
-  a.push(now); hits.set(ip, a);
-  if (hits.size > 5000) hits.clear();
-  return a.length > 30;
+// This update is atomic across Vercel instances.
+const TAKE_QUOTA = `
+  if tonumber(redis.call('GET', KEYS[1]) or '0') >= tonumber(ARGV[1]) or
+     tonumber(redis.call('GET', KEYS[2]) or '0') >= 30 then return 0 end
+  if redis.call('INCR', KEYS[1]) == 1 then redis.call('EXPIRE', KEYS[1], 90000) end
+  if redis.call('INCR', KEYS[2]) == 1 then redis.call('EXPIRE', KEYS[2], 60) end
+  return 1
+`;
+async function takeQuota(ip) {
+  const day = new Date().toISOString().slice(0, 10);
+  const response = await fetch(redisUrl, {
+    method: "POST",
+    headers: { authorization: `Bearer ${redisToken}`, "content-type": "application/json" },
+    body: JSON.stringify(["EVAL", TAKE_QUOTA, 2, `{linerescue-ai}:day:${day}`, `{linerescue-ai}:visitor:${ip}`, dailyLimit]),
+    signal: AbortSignal.timeout(3000),
+  });
+  if (!response.ok) throw new Error("Quota service unavailable");
+  const { result } = await response.json();
+  if (result !== 0 && result !== 1) throw new Error("Unreadable quota result");
+  return result === 1;
 }
 
 function clean(kind, b) {
@@ -65,7 +81,7 @@ async function ask(kind, body) {
   content.push({ type: "text", text: prompt(kind, body) });
   const req = {
     model: MODEL,
-    max_tokens: 8000,
+    max_tokens: kind === "batch" ? 4500 : 512,
     output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA[kind] } },
     messages: [{ role: "user", content }],
   };
@@ -87,11 +103,15 @@ export default async function handler(req, res) {
   if (req.method === "GET") return res.status(200).json({ ai: !!client, images: true });
   if (req.method !== "POST") return res.status(405).json({ error: "Use GET or POST." });
   if (!client) return res.status(503).json({ code: "not_granted", error: "AI is not set up on this deployment." });
-  const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "anon";
-  if (limited(ip)) return res.status(429).json({ code: "rate_limited", error: "Too many AI requests. Try again in a minute." });
+  const ip = String(req.headers?.["x-forwarded-for"] || "").split(",")[0].trim().slice(0, 64) || "anon";
   const kind = req.body?.kind;
   const body = ["one", "photo", "batch"].includes(kind) ? clean(kind, req.body) : null;
   if (!body) return res.status(400).json({ code: "bad_request", error: "Unreadable request." });
+  try {
+    if (!(await takeQuota(ip))) return res.status(429).json({ code: "rate_limited", error: "The demo AI request limit was reached." });
+  } catch {
+    return res.status(503).json({ code: "quota_unavailable", error: "AI temporarily unavailable. Use the rules-based search." });
+  }
   try {
     return res.status(200).json({ result: await ask(kind, body) });
   } catch (e) {

@@ -1,7 +1,7 @@
 /* Sample cluster for the prototype: made-up sellers, history, a messy stock sheet and the accuracy test set. */
 export const BASE=[
  {id:'s1',name:'Shree Bearing House',kind:'dealer',km:2.1,deg:40,rel:.92,age:0,items:[['SKF 6205-2RSH',6],['SKF 6204 2RS',4],['6305 ZZ C3',2],['Fenner B-52 V belt',3]]},
- {id:'s2',name:'Vidarbha Power Transmission',kind:'dealer',km:3.4,deg:112,rel:.86,age:2,items:[['FAG 6205 ZZ',10],['V-Belt B 54',5],['Belt SPZ 1000',4],['Oil seal 35x52x7',8]]},
+ {id:'s2',name:'Vidarbha Power Transmission',kind:'dealer',km:3.4,deg:112,rel:.86,age:2,items:[['SKF 6205-2RSH/C3',10],['V-Belt B 54',5],['Belt SPZ 1000',4],['Oil seal 35x52x7',8]]},
  {id:'s3',name:'Hingna Electricals',kind:'dealer',km:1.6,deg:205,rel:.8,age:0,items:[['6205 2RS NBC',3],['Contactor 32A 415V coil',2],['Contactor 40A 415V',1],['Brg 6206 sealed',2]]},
  {id:'s4',name:'Om Industrial Spares',kind:'dealer',km:5.8,deg:300,rel:.7,age:5,items:[['6205-2RS1 SKF',8],['a-42 vbelt',6],['6305 2RS C3',3]]},
  {id:'s5',name:'Kalpak Auto Components',kind:'factory',mode:'Surplus',km:.9,deg:160,rel:.78,age:1,items:[['Brg 25x52x15 sealed',2],['3 HP motor 1440 RPM',1]]},
@@ -18,20 +18,20 @@ export const SAMPLEMISS=[{q:'Proximity sensor M18 PNP',when:'sample',km:10},{q:'
 
 export const SAMPLESHEET=[['Sr','Item Discription','Make','Bal Qty','Rack'],[1,'SKF 6205 ZZ','',4,'R2'],[2,'Brg 25x52 sealed','',2,'R2'],[3,'6205-2RS','NBC',6,'R3'],[4,'V Belt B52','Fenner',5,'B1'],[5,'fenner b-52','',2,'B1'],[6,'6305 2rs c3','SKF',3,'R4'],[7,'ball bearing 6204','',7,'R2'],[8,'Contactor 32A 415V AC coil','Schneider',2,'E1'],[9,'oil seal 35x52x7','',10,'S1'],[10,'Grease gun','',1,'T1'],[11,'MCB 16A','',4,'E2'],[12,'Brg 6206 zz','',3,'R2'],[13,'LC1D32 contector','Schneider',1,'E1'],[14,'bearing 30 bore 72 od rubber','',2,'R3'],[15,'seal 40*62*8 oil','',6,'S1']];
 
-export const TSAMPLE=`SKF 6205-2RSH,6205-2RS
+export const TSAMPLE=`SKF 6205-2RSH,6205-2RSH
 6205 ZZ,6205-ZZ
 brg 6205 2rs nbc,6205-2RS
 Bearing 25x52x15 sealed,6205-2RS
-6305 2RS C3,6305-2RS
+6305 2RS C3,6305-2RS/C3
 ball brg 6204,6204
 6204-ZZ FAG,6204-ZZ
 BRG.6206 Z Z,6206-ZZ
 6203 rubber seal both side,6203-2RS
 deep groove bearing bore 30 OD 62,6206
 bearing 30 x 72,6306
-SKF 6207 2Z,6207-ZZ
-SKF 6205-2RS1,6205-2RS
-6305ZZC3,6305-ZZ
+SKF 6207 2Z,6207-2Z
+SKF 6205-2RS1,6205-2RS1
+6305ZZC3,6305-ZZ/C3
 brg 25 id 52 od,6205
 6206 2 rs,6206-2RS
 bearing 6308,6308
@@ -47,15 +47,15 @@ V-belt C-90,C-90
 belt SPA1250,SPA-1250
 fan belt A-36 dunlop,A-36
 pulley belt b 60 no.,B-60
-contactor 32A 415V coil,CTR 32A
+contactor 32A 415V coil,CTR 32A 415V
 Schneider LC1D32 contactor,CTR 32A
 contactor 40 amp,CTR 40A
-contactor 9A 230V,CTR 9A
+contactor 9A 230V,CTR 9A 230V
 oil seal 35x52x7,SEAL 35x52x7
 seal 40*62*8 oil,SEAL 40x62x8
 oil seal 25 x 40 x 7,SEAL 25x40x7
-3 HP motor 1440 RPM,MOTOR 3HP
-motor 2.2 kw 1440,MOTOR 3HP
+3 HP motor 1440 RPM,MOTOR 3HP 1440RPM
+motor 2.2 kw 1440,MOTOR 3HP 1440RPM
 5hp 4 pole motor,MOTOR 5HP
 7.5 hp motor,MOTOR 7.5HP`;
 

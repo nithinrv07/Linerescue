@@ -5,7 +5,7 @@
 <h1 align="center">LineRescue</h1>
 
 <p align="center">
-  <b>Your line is down. The part is 2 km away.</b><br>
+  <b>Find nearby factory spares.</b><br>
   A hyperlocal spare-parts finder for SME factories in Nagpur's Hingna MIDC, Butibori MIDC and MIHAN.
 </p>
 
@@ -26,28 +26,29 @@ When a bearing seizes or a belt snaps, a small plant's line stops, and every hou
 
 ## What LineRescue does
 
-1. **Reads the part however it's written.** Type it, say it, or send a photo of the part or its nameplate. *Part DNA* turns codes, sizes, brand suffixes and Hindi or Marathi shorthand into one exact catalogue part, with a confidence score.
-2. **Ranks nearby holders by time to hand, not distance.** It weighs the distance, how fresh each seller's stock list is, how often they actually say YES, and pickup versus courier time.
-3. **Confirms on WhatsApp in one tap.** The top three holders get an urgent YES/NO. The dealer installs nothing. The first YES locks the part on the shelf for 20 minutes.
-4. **Gets it into the engineer's hands.** A gate pass code goes to the counter, payment is by UPI on pickup, and the line is back.
+1. **Identify the requested part.** Enter a code or description. If AI is enabled, it can also read a photo of the markings.
+2. **Compare nearby listings.** Exact bearing matches are listed first. Similar variants are marked **verify**. Pickup and courier estimates use sample distances.
+3. **Request shelf confirmation.** A teammate in the dealer tab answers YES or NO. A YES issues a demo pickup pass with a 20-minute expiry.
+4. **Record the pickup.** The app logs elapsed demo time and updates the browser's stock count.
 
 ## Try it in two minutes
 
 You need one browser and two windows.
 
 1. Open **[linerescue.vercel.app/app](https://linerescue.vercel.app/app/)** in two windows side by side. In the second, click **Dealer phone**.
-2. In the first, search **`6205-2RS`**. Part DNA decodes it at 97% confidence, and six holders appear on the radar, ranked by minutes to hand.
-3. Tap **Urgent: ping the top 3 to confirm**. The dealer window rings with a WhatsApp-style message.
-4. In the dealer window, tap **YES, on the shelf**. The first window locks the part and shows gate pass **LR-4121** with pickup and courier options.
-5. Tap **Part in hand**. The order is logged, and **Cluster dashboard** updates its time-to-hand figures.
+2. In the first, search **`SKF 6205-2RSH`**. The C3 variant is shown as **Verify first**.
+3. Select **Request shelf confirmation**. In the dealer window, choose **YES, on the shelf**.
+4. Select **Part in hand** to record the pickup and reduce the listing by one. View the measured demo time in **Cluster dashboard**.
 
 Other things to try:
-- Search **`brg 25x52 sealed`** or **`बेयरिंग 6205 2RS`**: different text, same part.
+- Search **`brg 25x52 sealed`** or **`बेयरिंग 6205 2RS`**: examples that need full designation verification.
 - Pick a **sample photo** (seized bearing, snapped V-belt, burnt motor plate).
 - **Add stock** → **Use a sample messy sheet** to see a messy dealer spreadsheet turned into clean listings.
 - **Accuracy test** scores Part DNA on 40 messy lines.
 
 ## Screenshots
+
+These captures show an earlier build of the prototype.
 
 <table>
   <tr>
@@ -65,9 +66,9 @@ Other things to try:
 | Feature | What it does |
 |---|---|
 | **Part DNA decoder** | Rules first, AI second. Reads codes, sizes, brand suffixes, Hindi and Marathi, voice and photos, and returns one canonical part with a confidence score. Anything uncertain is marked **verify**. |
-| **Safe-substitute graph** | If the exact part isn't near, it shows what fits: a **drop-in** (a sealed 6205-2RS where a shielded 6205-ZZ was asked for, or a contactor one size up) or a part to **verify** first. Never a silent guess. |
+| **Compatibility review** | Checks bearing designation, clearance, seals and manufacturer. Similar parts are marked **verify**. |
 | **Time-to-hand ranking** | Orders holders by expected minutes until the part is in the engineer's hand, not by distance alone. |
-| **Ping-to-Confirm** | One tap sends an urgent YES/NO to the top three holders. The first YES locks the part and issues a gate pass. |
+| **Ping-to-Confirm** | A teammate confirms one listing at a time from a second tab. The demo pickup pass expires after 20 minutes. |
 | **Fix-or-Fetch** | For motors, or when nothing is in stock, nearby repair shops show up too: a rewind tomorrow can beat a new motor in two days. |
 | **Cluster Spares Pool** | Factories can lend idle spares to each other, with a hold amount and a replacement order. |
 | **Miss map** | Every search nobody could fill is logged, so dealers can see what the cluster needs stocked. |
@@ -79,8 +80,8 @@ Other things to try:
 | Real, working now | Simulated for the prototype |
 |---|---|
 | Part DNA decoding in the browser | Dealers, factories and their stock are made-up sample data (11 sellers, 27 listings) |
-| Time-to-hand ranking, safe substitutes, Fix-or-Fetch | WhatsApp is shown as a phone view; no real messages are sent |
-| Claude reading messy text, stock sheets and part photos, when the site's AI key is set | The two holders other than the live phone answer on their own |
+| Pickup estimates, compatibility review and repair options | WhatsApp is shown as a phone view; no real messages are sent |
+| Claude reading messy text, stock sheets and part photos, when Claude and the shared quota service are configured | Replies are simulated when no dealer tab is connected |
 | Ping, YES and gate pass between two live browser windows | Pool hold amounts, courier quotes and replacement orders are mock |
 | Stock sheet import, dashboard, miss log, accuracy test | Saved orders stay in the visitor's own browser |
 
@@ -92,11 +93,11 @@ Other things to try:
 
 - **Code rules** read bearing series and bore codes with their seal suffixes, e.g. `6205`, `2RS`, `ZZ`, `2RSH`, `C3`, in any spacing or punctuation, including lines written in Devanagari.
 - **Size lookup** maps bore × outer diameter × width to the code, e.g. 25 × 52 × 15 → 6205.
-- **Brand names** (SKF, FAG, NBC, NTN, Timken, Fenner, Schneider and others) are recognised and kept apart from the part, so an NBC bearing can fill an SKF request of the same size.
+- **Brand names** (SKF, FAG, NBC, NTN, Timken, Fenner, Schneider and others) are recognised and kept apart from the part, so listings from different manufacturers can be flagged for review.
 
-Text the rules can't read goes to the AI normaliser: V-belts (`B fifty two` → B-52), contactors (`LC1D32` → 32 A), oil seals, motors (`2.2 kW` → 3 HP), and spoken or misspelt numbers. AI matches below 80% confidence are marked **verify**, so the engineer confirms before fitting.
+Text the rules can't read goes to the AI normaliser: V-belts (`B fifty two` → B-52), contactors (`LC1D32` → 32 A), oil seals, motors (`2.2 kW` → 3 HP), and spoken or misspelt numbers. AI-assisted matches are marked **verify**, so the engineer confirms before fitting.
 
-On the built-in 40-line test set, **rules alone read 88% (35 of 40) correctly**.
+The built-in accuracy view includes 40 sample inputs and accepts a custom test set.
 
 ### Ranking by time to hand
 
@@ -105,14 +106,14 @@ For every holder within the chosen radius (5, 10 or 15 km), `src/app/engine.js` 
 ```
 likelihood    = seller's YES rate × stock-list freshness   (× 0.85 when the match needs verifying)
 fastest ETA   = min(self-pickup, courier)                   from the distance
-time to hand  = fastest ETA + (1 − likelihood) × 45 min + 5 min for a drop-in, 15 min for a verify
+time to hand  = fastest ETA + (1 − likelihood) × 45 min + 15 min when the listing needs verification
 ```
 
 A dealer 2 km away whose list is a week old can rank below one 3 km away who confirmed stock today.
 
 ### Ping-to-Confirm
 
-The engineer's window and the dealer phone talk over the browser's `BroadcastChannel`, so two windows of the same browser act as two devices with no server. The top-ranked holder's ping goes to the live phone; the other two answer on their own after a short delay. The first YES locks the part for 20 minutes and issues the gate pass.
+The engineer and dealer tabs communicate over the browser's `BroadcastChannel`. With a dealer tab connected, the prototype asks one seller at a time. Without a dealer tab, replies are simulated and labeled. A YES starts the 20-minute demo hold timer.
 
 ### The AI endpoint
 
@@ -127,11 +128,11 @@ The engineer's window and the dealer phone talk over the browser's `BroadcastCha
 
 - Answers come back as structured JSON, checked against a schema.
 - If the model declines a request, a server-side fallback retries it on another model.
-- Each visitor is limited to 30 requests a minute.
+- A shared Redis counter limits requests to 30 per visitor per minute and 100 per UTC day for the deployment by default.
 - Input sizes are capped: text at 300 characters, sheet lines at 200, images at about 2.5 MB.
 - The model defaults to `claude-opus-5-5` at low effort; set `LR_MODEL` to change it.
 
-Without a key, `GET` reports `ai: false` and the app runs on its rules alone. It says so in the places where AI would have helped, such as photo reading.
+Without Claude credentials and the shared quota configuration, `GET` reports `ai: false` and the app runs on its rules alone. It says so in the places where AI would have helped, such as photo reading.
 
 ## Tech stack
 
@@ -175,7 +176,7 @@ npm install
 npm run dev
 ```
 
-This serves the landing page at http://localhost:5173 and the app at http://localhost:5173/app/. Everything works except the AI, because `api/ai.js` only runs on Vercel. To run the AI locally as well, use the Vercel CLI with `ANTHROPIC_API_KEY` set in your environment:
+This serves the landing page at http://localhost:5173 and the app at http://localhost:5173/app/. Everything works except the AI, because `api/ai.js` only runs on Vercel. To run the AI locally as well, use the Vercel CLI with the variables listed under Deploy:
 
 ```bash
 npx vercel dev
@@ -184,13 +185,14 @@ npx vercel dev
 To build for production (output in `dist/`):
 
 ```bash
+npm test
 npm run build
 ```
 
 ## Deploy
 
 1. Import the repository into Vercel. `vercel.json` already sets the Vite build, the `dist` output, the function's 60-second limit and the `/app` route.
-2. In **Project → Settings → Environment Variables**, add `ANTHROPIC_API_KEY`. Optionally add `LR_MODEL` to use a different model.
+2. Set `ANTHROPIC_API_KEY`, `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Optionally set `LR_AI_DAILY_LIMIT` for the shared daily request cap or `LR_MODEL` for the model.
 3. Redeploy. Open `/api/ai` and check that it returns `"ai": true`.
 
 ## Accessibility
@@ -207,7 +209,6 @@ npm run build
 - **Real WhatsApp.** Replace the simulated phone with the WhatsApp Business API, so a dealer's YES arrives from their own phone.
 - **Real data.** Onboard dealers and factories in one cluster, with live stock lists in place of the sample data.
 - **Shared storage.** Saved orders and listings live in each visitor's browser; a real deployment needs a database.
-- **Rate limit.** The 30-a-minute limit is counted per server instance, which is enough for a demo but not for production.
 
 ---
 

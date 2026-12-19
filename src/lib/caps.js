@@ -39,8 +39,16 @@ function connectAI() {
 /* ---- saved data ---- */
 function makeDB() {
   const KEY = (c) => "lr:" + c, subs = {};
-  const read = (c) => { try { return JSON.parse(localStorage.getItem(KEY(c)) || "[]"); } catch (e) { return []; } };
-  const snap = (c) => ({ docs: read(c).map((o) => ({ id: o.id, data: () => { const { id, ...rest } = o; return rest; } })) });
+  const read = (c) => {
+    const saved = JSON.parse(localStorage.getItem(KEY(c)) || "[]");
+    if (!Array.isArray(saved)) throw new Error("Saved demo data is unreadable.");
+    return saved;
+  };
+  const snap = (c) => {
+    let rows;
+    try { rows = read(c); } catch { rows = []; }
+    return { docs: rows.map((o) => ({ id: o.id, data: () => { const { id, ...rest } = o; return rest; } })) };
+  };
   const fire = (c) => (subs[c] || []).forEach((f) => { try { f(snap(c)); } catch (e) { console.error(e); } });
   const write = (c, a) => {
     try { localStorage.setItem(KEY(c), JSON.stringify(a)); } catch (e) { const x = new Error("full"); x.code = "quota_exceeded"; throw x; }

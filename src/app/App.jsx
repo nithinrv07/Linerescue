@@ -30,7 +30,7 @@ export default function App() {
           </nav>
         </div>
       </header>
-      <main id="main"><View key={E.view} /></main>
+      <main id="main" tabIndex={-1}><View key={E.view} /></main>
     </MotionConfig>
   );
 }
