@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { PH } from "./data.js";
+import { TextReveal } from "../shared/motion.jsx";
 import {
   E, S, kindT, freshT, submitSearch, setRadius, setInput, samplePhoto, photoFile, toggleMic,
   startPing, answer, setMode, handoverOf, closeOrder, pingLeft, show,
@@ -20,7 +21,7 @@ export default function Breakdown() {
     <section className="view band" id="v-breakdown">
       <div className="wrap grid">
         <div>
-          <h2 style={{ fontSize: "clamp(26px,3vw,34px)" }}>Line 2 is down. What part do you need?</h2>
+          <TextReveal as="h2" mount style={{ fontSize: "clamp(26px,3vw,34px)" }}>Line 2 is down. What part do you need?</TextReveal>
           <p className="small">Type the code as written on the part or the sheet, say it, or send a photo of the part or its nameplate.</p>
           <form className="ask" onSubmit={(e) => { e.preventDefault(); submitSearch(); }}>
             <input ref={qInput} aria-label="Part code or description" placeholder="e.g. 6205-2RS, bearing 25x52, B-52 belt" autoComplete="off"
@@ -149,12 +150,12 @@ function Results() {
   if (!ST.res.length) return ST.busy ? null : <ul className="res"><li style={{ display: "block" }}>Logged to the miss map. Try a wider radius, or see repair options below.</li></ul>;
   return (
     <ul className="res">
-      <AnimatePresence initial={false}>
+      <AnimatePresence>
         {ST.res.map((o, i) => {
           const st = pg && pg.st[o.s.id];
           return (
             <motion.li key={o.s.id} layout className={pg && pg.win === o.s.id ? "win" : ""}
-              initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.15 } }}
+              initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.3 }} exit={{ opacity: 0, transition: { duration: 0.15 } }}
               transition={{ duration: 0.45, ease, delay: Math.min(i, 6) * 0.04 }}>
               <span className="n">{i + 1}</span>
               <div className="top"><b>{o.s.name}</b><span className="eta">{Math.min(o.pick, o.cour)} min</span></div>

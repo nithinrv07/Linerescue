@@ -45,6 +45,10 @@
   --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
   --ease-soft: cubic-bezier(0.16, 1, 0.3, 1);
 }
+/* Text reveal masks (see TextReveal in src/shared/motion.jsx) */
+.tr-mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.1em; margin-bottom: -0.1em; }
+.tr-word { display: inline-block; will-change: transform; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

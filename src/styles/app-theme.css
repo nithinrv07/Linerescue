@@ -41,11 +41,7 @@ header.appbar .wrap { align-items: center; gap: var(--s-3) var(--s-6); }
 .brand { display: inline-flex; align-items: center; gap: var(--s-3); color: var(--text); text-decoration: none; }
 .brand svg { width: 28px; height: 28px; flex: none; }
 header.appbar h1 { font-size: var(--fs-lg); }
-.proto { font-size: var(--fs-sm); color: var(--muted); }
 header.appbar p { display: none; }
-.caps { margin-top: var(--s-2); font-size: var(--fs-xs); color: var(--muted); }
-.caps span::before { background: var(--faint); }
-.caps span.on::before { background: var(--ok); }
 header.appbar nav { gap: var(--s-1); overflow-x: auto; scrollbar-width: none; max-width: 100%; align-self: flex-end; }
 header.appbar nav button { flex: none; min-height: 44px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted); padding: var(--s-2) var(--s-3); white-space: nowrap; font-size: var(--fs-sm); }
 header.appbar nav button:hover:not(:disabled) { color: var(--text); background: transparent; }
@@ -93,7 +89,8 @@ th { color: var(--muted); }
 td, th { border-color: var(--line); }
 .sum div b, .kpi b, .acc b { font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; }
 .kpi div { border-color: var(--line-2); }
-.bars i { background: var(--ok); transform-origin: left; animation: barIn var(--dur-hero) var(--ease-soft); }
+.bars i { background: var(--ok); transform-origin: left; transform: scaleX(0); transition: transform var(--dur-hero) var(--ease-soft) calc(var(--i, 0) * 60ms); }
+.bars.in i { transform: none; }
 .bars i.r { background: var(--accent); }
 .acc i { background: var(--ok); transform-origin: left; animation: barIn var(--dur-hero) var(--ease-soft); }
 @keyframes barIn { from { transform: scaleX(0); } }

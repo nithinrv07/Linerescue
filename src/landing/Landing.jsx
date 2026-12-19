@@ -1,12 +1,13 @@
 /* LineRescue landing page. Motion helpers live in ./motion.jsx. */
 import { useEffect, useRef, useState } from "react";
-import { motion, useScroll, MotionConfig } from "motion/react";
+import { motion, useScroll, useTransform, useReducedMotion, MotionConfig } from "motion/react";
 import Logo from "../shared/Logo.jsx";
-import { Reveal, useLoopWhileVisible, wait } from "./motion.jsx";
+import { Reveal, TextReveal, ScrollProgress, useParallax, useScrollSpy, stagger, rise, fade, useLoopWhileVisible, wait } from "../shared/motion.jsx";
 
 /* Hero story beats, in ms before each class: s1 decode, s2 radar, s3 ping, s4 YES, s5 route, s6 gate pass. */
 const STORY = [500, 1500, 1700, 1500, 900, 1900];
 const TYPED = "pacchis baavan bearing seal wala";
+const NAV = [["how", "How it works"], ["features", "Features"], ["dealer", "Dealer phone"], ["proof", "What's real"]];
 
 export default function Landing() {
   return (
@@ -31,6 +32,7 @@ export default function Landing() {
 function Nav() {
   const [scrolled, setScrolled] = useState(false), [open, setOpen] = useState(false);
   const links = useRef(null), menuBtn = useRef(null);
+  const active = useScrollSpy(NAV.map(([id]) => id));
   useEffect(() => {
     const onScroll = () => setScrolled(scrollY > 8);
     onScroll(); addEventListener("scroll", onScroll, { passive: true });
@@ -51,22 +53,27 @@ function Nav() {
        <span>LineRescue</span>
       </a>
       <nav aria-label="Main" className={`nav-links${open ? " open" : ""}`} id="navlinks" ref={links} onClick={(e) => { if (e.target.closest("a")) setOpen(false); }}>
-       <a href="#how">How it works</a>
-       <a href="#features">Features</a>
-       <a href="#dealer">Dealer phone</a>
-       <a href="#proof">What's real</a>
+       {NAV.map(([id, label]) => (
+        <a key={id} href={"#" + id} className={active === id ? "on" : undefined} aria-current={active === id ? "location" : undefined}>
+         {label}{active === id && <motion.span layoutId="navline" className="nav-line" transition={{ type: "spring", stiffness: 380, damping: 34 }} />}
+        </a>
+       ))}
       </nav>
       <div className="nav-cta">
        <a className="btn btn-primary btn-sm" href="/app/">Open the app</a>
        <button className="menu" id="menu" ref={menuBtn} aria-expanded={open} aria-controls="navlinks" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
       </div>
      </div>
+     <ScrollProgress />
     </header>
   );
 }
 
 function Hero() {
-  const scene = useRef(null), courier = useRef(null);
+  const scene = useRef(null), courier = useRef(null), hero = useRef(null), still = useReducedMotion();
+  const { scrollYProgress: out } = useScroll({ target: hero, offset: ["start start", "end start"] });
+  const copyY = useTransform(out, [0, 1], [0, -60]), copyO = useTransform(out, [0.35, 0.95], [1, 0]);
+  const sceneY = useTransform(out, [0, 1], [0, 50]), sceneS = useTransform(out, [0, 1], [1, 0.95]);
   const [step, setStep] = useState(0);
   const { reduce } = useLoopWhileVisible(scene, async (alive) => {
     while (alive()) {
@@ -84,18 +91,18 @@ function Hero() {
   const shown = reduce ? STORY.length : step;
   const sceneClass = ["scene", ...STORY.slice(0, shown).map((_, i) => "s" + (i + 1))].join(" ");
   return (
-    <section className="hero">
+    <section className="hero" ref={hero}>
      <div className="container hero-in">
-      <div className="hero-copy">
-       <h1 className="hero-h">Your line is down. The part is 2 km away.</h1>
-       <p className="lede">LineRescue finds the exact spare on a nearby shelf, confirms it on WhatsApp and gets it into your engineer's hands in minutes. Built for the SME plants of Hingna, Butibori and MIHAN in Nagpur.</p>
-       <div className="cta-row">
+      <motion.div className="hero-copy" style={still ? undefined : { y: copyY, opacity: copyO }}>
+       <TextReveal as="h1" mount delay={0.1} gap={0.06} className="hero-h">Your line is down. The part is 2 km away.</TextReveal>
+       <Reveal as="p" delay={0.45} className="lede">LineRescue finds the exact spare on a nearby shelf, confirms it on WhatsApp and gets it into your engineer's hands in minutes. Built for the SME plants of Hingna, Butibori and MIHAN in Nagpur.</Reveal>
+       <Reveal as="div" delay={0.6} className="cta-row">
         <a className="btn btn-primary" href="/app/">Find a part now
          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
         <a className="btn btn-ghost" href="/app/#dealer">Try the dealer phone</a>
-       </div>
-      </div>
-      <div className="scene-wrap">
+       </Reveal>
+      </motion.div>
+      <motion.div className="scene-wrap" style={still ? undefined : { y: sceneY, scale: sceneS }}>
        <div className={sceneClass} id="scene" ref={scene} role="img" aria-label="Animation: a bearing code is decoded, nearby dealers light up on a radar, the closest one replies YES on WhatsApp and a courier route draws to the plant, ending in a gate pass.">
         <svg className="scene-svg" viewBox="0 0 640 560" aria-hidden="true">
          <defs>
@@ -168,7 +175,7 @@ function Hero() {
          <span className="sm"><span className="ok-dot"></span>Locked 20 min · line back in ~12 min</span>
         </div>
        </div>
-      </div>
+      </motion.div>
      </div>
     </section>
   );
@@ -179,20 +186,20 @@ function Decode() {
     <section className="decode" aria-labelledby="decode-h">
      <div className="container decode-in">
       <div className="decode-copy">
-       <h2 id="decode-h" className="h2">The same bearing, written seven ways</h2>
+       <TextReveal id="decode-h" className="h2">The same bearing, written seven ways</TextReveal>
        <p className="muted">Engineers and dealers type codes, sizes, brand suffixes and Hindi. Part DNA's rules turn each of these into one catalogue part before anything is searched. Text the rules can't read, like belts or spoken numbers, goes to the AI when the site's key is set.</p>
       </div>
       <table className="decode-table">
        <thead><tr><th scope="col">Typed</th><th scope="col">Read as</th><th scope="col">How</th></tr></thead>
-       <tbody>
-        <tr><td>brg 6205 2rs nbc</td><td>6205-2RS</td><td>code rules · 97%</td></tr>
-        <tr><td>SKF 6205-2RSH</td><td>6205-2RS</td><td>code rules · 97%</td></tr>
-        <tr><td>बेयरिंग 6205 2RS</td><td>6205-2RS</td><td>code rules · 97%</td></tr>
-        <tr><td>Bearing 25x52x15 sealed</td><td>6205-2RS</td><td>size lookup · 90%</td></tr>
-        <tr><td>BRG.6206 Z Z</td><td>6206-ZZ</td><td>code rules · 97%</td></tr>
-        <tr><td>6305ZZC3</td><td>6305-ZZ</td><td>code rules · 97%</td></tr>
-        <tr><td>bearing 30 x 72</td><td>6306</td><td>size lookup · 80%</td></tr>
-       </tbody>
+       <motion.tbody variants={stagger(0.12)} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.3 }}>
+        <motion.tr variants={stagger(0.18)}><motion.td variants={fade}>brg 6205 2rs nbc</motion.td><motion.td variants={fade}>6205-2RS</motion.td><motion.td variants={fade}>code rules · 97%</motion.td></motion.tr>
+        <motion.tr variants={stagger(0.18)}><motion.td variants={fade}>SKF 6205-2RSH</motion.td><motion.td variants={fade}>6205-2RS</motion.td><motion.td variants={fade}>code rules · 97%</motion.td></motion.tr>
+        <motion.tr variants={stagger(0.18)}><motion.td variants={fade}>बेयरिंग 6205 2RS</motion.td><motion.td variants={fade}>6205-2RS</motion.td><motion.td variants={fade}>code rules · 97%</motion.td></motion.tr>
+        <motion.tr variants={stagger(0.18)}><motion.td variants={fade}>Bearing 25x52x15 sealed</motion.td><motion.td variants={fade}>6205-2RS</motion.td><motion.td variants={fade}>size lookup · 90%</motion.td></motion.tr>
+        <motion.tr variants={stagger(0.18)}><motion.td variants={fade}>BRG.6206 Z Z</motion.td><motion.td variants={fade}>6206-ZZ</motion.td><motion.td variants={fade}>code rules · 97%</motion.td></motion.tr>
+        <motion.tr variants={stagger(0.18)}><motion.td variants={fade}>6305ZZC3</motion.td><motion.td variants={fade}>6305-ZZ</motion.td><motion.td variants={fade}>code rules · 97%</motion.td></motion.tr>
+        <motion.tr variants={stagger(0.18)}><motion.td variants={fade}>bearing 30 x 72</motion.td><motion.td variants={fade}>6306</motion.td><motion.td variants={fade}>size lookup · 80%</motion.td></motion.tr>
+       </motion.tbody>
       </table>
      </div>
     </section>
@@ -201,13 +208,13 @@ function Decode() {
 
 function Figures() {
   return (
-    <section className="figures container" aria-label="Prototype figures">
-     <div className="fig"><b>12 min</b><span>to part in hand from the top-ranked dealer in the demo</span></div>
-     <div className="fig"><b>3 at once</b><span>dealers pinged on WhatsApp, the first YES locks the part</span></div>
-     <div className="fig"><b>88%</b><span>of 40 messy lines decoded by rules alone, before any AI</span></div>
-     <div className="fig"><b>11 sellers</b><span>in the sample cluster: dealers, factories and repair shops</span></div>
-     <p className="fig-note">Figures from the prototype's sample data, not field results.</p>
-    </section>
+    <motion.section className="figures container" aria-label="Prototype figures" variants={stagger(0.1)} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.4 }}>
+     <motion.div variants={rise} className="fig"><b>12 min</b><span>to part in hand from the top-ranked dealer in the demo</span></motion.div>
+     <motion.div variants={rise} className="fig"><b>3 at once</b><span>dealers pinged on WhatsApp, the first YES locks the part</span></motion.div>
+     <motion.div variants={rise} className="fig"><b>88%</b><span>of 40 messy lines decoded by rules alone, before any AI</span></motion.div>
+     <motion.div variants={rise} className="fig"><b>11 sellers</b><span>in the sample cluster: dealers, factories and repair shops</span></motion.div>
+     <motion.p variants={fade} className="fig-note">Figures from the prototype's sample data, not field results.</motion.p>
+    </motion.section>
   );
 }
 
@@ -218,7 +225,7 @@ function How() {
     <section className="how" id="how" aria-labelledby="how-h">
      <div className="container how-in">
       <div className="how-head">
-       <h2 id="how-h" className="h2">How it works</h2>
+       <TextReveal id="how-h" className="h2">How it works</TextReveal>
        <p className="muted">Four steps from a stopped line to a part in hand. Each one runs in the prototype, so you can try them in the app.</p>
        <a className="btn btn-ghost" href="/app/">Run it in the app</a>
       </div>
@@ -267,7 +274,7 @@ function Features() {
   useEffect(() => { if (reduce) { setTyped(TYPED); setTyperDone(true); return; } const t = setInterval(() => setFlip((f) => !f), 2600); return () => clearInterval(t); }, [reduce]);
   return (
     <section className="features container" id="features" aria-labelledby="feat-h">
-     <h2 id="feat-h" className="h2">What's in the prototype</h2>
+     <TextReveal id="feat-h" className="h2">What's in the prototype</TextReveal>
      <div className="bento">
       <Reveal as="article" className="tile t-dna">
        <div className="tile-copy"><h3>Part DNA decoder</h3><p>Rules first, AI second. Codes, sizes, spoken numbers and photos all land on one canonical part.</p></div>
@@ -325,7 +332,7 @@ function Features() {
 }
 
 function DealerPhone() {
-  const phone = useRef(null), [stage, setStage] = useState(0), [ring, setRing] = useState(false);
+  const phone = useRef(null), wrap = useRef(null), phoneY = useParallax(wrap, 36), [stage, setStage] = useState(0), [ring, setRing] = useState(false);
   const { reduce } = useLoopWhileVisible(phone, async (alive) => {
     while (alive()) {
       setStage(0); await wait(500); if (!alive()) break;
@@ -342,7 +349,7 @@ function DealerPhone() {
     <section className="dealer" id="dealer" aria-labelledby="dealer-h">
      <div className="container dealer-in">
       <Reveal as="div" className="dealer-copy">
-       <h2 id="dealer-h" className="h2">What the dealer sees</h2>
+       <TextReveal id="dealer-h" className="h2">What the dealer sees</TextReveal>
        <p className="muted">No app to install and no portal to log in to. A WhatsApp message arrives, the dealer checks the shelf and taps a button. The engineer's screen updates the same second.</p>
        <ol className="mini-steps">
         <li>Open the app in two windows side by side.</li>
@@ -351,7 +358,7 @@ function DealerPhone() {
        </ol>
        <a className="btn btn-primary" href="/app/#dealer">Open the dealer phone</a>
       </Reveal>
-      <div className="phone-wrap">
+      <motion.div className="phone-wrap" ref={wrap} style={{ y: phoneY }}>
        <div className={phoneClass} id="phone" ref={phone} aria-hidden="true">
         <div className="notch"></div>
         <div className="phone-head"><span className="avatar">LR</span><div><b>LineRescue</b><span className="xs muted">online</span></div></div>
@@ -362,7 +369,7 @@ function DealerPhone() {
          <div className="bubble in pb4">Locked for 20 min. The buyer will show gate pass <b>LR-4121</b> at your counter. Collect payment by UPI on pickup.</div>
         </div>
        </div>
-      </div>
+      </motion.div>
      </div>
     </section>
   );
@@ -371,7 +378,7 @@ function DealerPhone() {
 function Proof() {
   return (
     <section className="proof container" id="proof" aria-labelledby="proof-h">
-     <h2 id="proof-h" className="h2">What's real and what's simulated</h2>
+     <TextReveal id="proof-h" className="h2">What's real and what's simulated</TextReveal>
      <div className="proof-grid">
       <Reveal as="div" className="proof-col">
        <h3><span className="ok-dot"></span>Real</h3>
@@ -402,7 +409,7 @@ function CtaBand() {
   return (
     <section className="cta-band">
      <div className="container cta-in">
-      <h2 className="h2">Try it with a part from your own plant.</h2>
+      <TextReveal className="h2">Try it with a part from your own plant.</TextReveal>
       <a className="btn btn-primary" href="/app/">Open LineRescue
        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
      </div>

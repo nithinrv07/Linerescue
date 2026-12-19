@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
+import { Reveal, TextReveal } from "../shared/motion.jsx";
 import {
   E, dealerAnswer, setField, setImpCol, impRows, impAI, publish, sheetFile, loadSampleSheet,
   cluster, setBase, wipe, accRows, accAI, accSummary, loadSet, resetSet, kindT,
 } from "./engine.js";
 
 const ease = [0.16, 1, 0.3, 1];
-const H2 = ({ children, ...p }) => <h2 style={{ fontSize: "clamp(26px,3vw,34px)" }} {...p}>{children}</h2>;
+const H2 = ({ children, ...p }) => <TextReveal as="h2" mount style={{ fontSize: "clamp(26px,3vw,34px)" }} {...p}>{children}</TextReveal>;
+const H3 = ({ children, style }) => <TextReveal as="h3" amount={1} style={{ fontSize: 20, ...style }}>{children}</TextReveal>;
 
 /* ---------- Dealer phone ---------- */
 export function Dealer() {
@@ -94,7 +96,7 @@ function Import() {
         <button onClick={impAI} disabled={E.impAiBusy}>{E.impAiBusy ? "AI is reading the rows…" : E.impAiMsg ? "Try the AI again" : `Ask AI to read the ${miss} rows rules missed`}</button>
         <span className="small">{E.impAiMsg || "AI matches are shown with their confidence; the seller approves before publishing."}</span>
       </div>}
-      <div className="scroll"><table className="stack">
+      <Reveal amount={0.05} className="scroll"><table className="stack">
         <thead><tr><th>Sheet says</th><th>Becomes</th><th>How</th><th>Qty</th></tr></thead>
         <tbody>{rows.map((r, i) => (
           <tr key={i}>
@@ -104,7 +106,7 @@ function Import() {
             <td data-l="Qty">{r.qty}</td>
           </tr>
         ))}</tbody>
-      </table></div>
+      </table></Reveal>
       <div className="row" style={{ marginTop: 14 }}>
         <button className="go" onClick={publish} disabled={E.pubBusy || !pub}>Publish {pub} listings</button>
         <span className="small" aria-live="polite">{E.pubMsg || "Rows needing review stay private until the seller fixes them."}</span>
@@ -135,33 +137,33 @@ export function Cluster() {
       <div className="wrap">
         <H2>Hingna MIDC cluster</H2>
         <p className="small">{c.counts.dealer} dealers, {c.counts.factory} factories and {c.counts.repair} repair shops live · {c.counts.listings} listings</p>
-        <div className="kpi">
+        <Reveal className="kpi">
           <div><b><CountUp value={c.ord.length} /></b><span className="small">orders closed</span></div>
           <div><b><CountUp value={c.med} suffix=" min" /></b><span className="small">median time to hand</span></div>
           <div><b><CountUp value={Math.round((c.yes / Math.max(1, c.sent)) * 100)} suffix="%" /></b><span className="small">pings answered YES</span></div>
           <div><b><CountUp value={Math.round(c.saved)} suffix=" h" /></b><span className="small">line hours saved vs your usual wait</span></div>
-        </div>
+        </Reveal>
         <div className="two">
           <div>
-            <h3 style={{ fontSize: 20 }}>Time to hand per order (min)</h3>
-            <div className="bars">{c.ord.map((o, i) => (
-              <div key={o.id || "s" + i}><span>{o.part}{o.sample ? <> <span className="small">sample</span></> : null}</span><i style={{ width: `${Math.min(100, ((+o.tth || 0) / c.mx) * 100)}%` }} /><span>{o.tth} min</span></div>
-            ))}</div>
+            <H3>Time to hand per order (min)</H3>
+            <Reveal y={0} amount={0.2} className="bars">{c.ord.map((o, i) => (
+              <div key={o.id || "s" + i}><span>{o.part}{o.sample ? <> <span className="small">sample</span></> : null}</span><i style={{ "--i": i, width: `${Math.min(100, ((+o.tth || 0) / c.mx) * 100)}%` }} /><span>{o.tth} min</span></div>
+            ))}</Reveal>
             <label className="small" style={{ display: "block", marginTop: 16 }}>Usual wait without LineRescue, in hours (your assumption, used for "hours saved")
               <input type="number" min="1" max="200" value={E.base} onChange={(e) => setBase(e.target.value)} style={{ display: "block", marginTop: 4, width: "8em" }} />
             </label>
           </div>
           <div>
-            <h3 style={{ fontSize: 20 }}>Miss map: searched nearby, not found</h3>
+            <H3>Miss map: searched nearby, not found</H3>
             <p className="small" style={{ margin: "2px 0 8px" }}>What local dealers should stock, and who to onboard next.</p>
-            <div className="scroll"><table>
+            <Reveal amount={0.05} className="scroll"><table>
               <thead><tr><th>Searched for</th><th>When</th><th>Radius</th></tr></thead>
               <tbody>{c.misses.map((m, i) => <tr key={i}><td>{m.q}</td><td>{m.when}</td><td>{m.km} km</td></tr>)}</tbody>
-            </table></div>
-            <h3 style={{ fontSize: 20, marginTop: 22 }}>Seller reliability</h3>
-            <div className="bars">{c.rel.map((s) => (
-              <div key={s.id} title={kindT(s)}><span>{s.name}</span><i className={s.rel < 0.75 ? "r" : ""} style={{ width: `${s.rel * 100}%` }} /><span>{Math.round(s.rel * 100)}%</span></div>
-            ))}</div>
+            </table></Reveal>
+            <H3 style={{ marginTop: 22 }}>Seller reliability</H3>
+            <Reveal y={0} amount={0.2} className="bars">{c.rel.map((s, i) => (
+              <div key={s.id} title={kindT(s)}><span>{s.name}</span><i className={s.rel < 0.75 ? "r" : ""} style={{ "--i": i, width: `${s.rel * 100}%` }} /><span>{Math.round(s.rel * 100)}%</span></div>
+            ))}</Reveal>
           </div>
         </div>
         <p className="small" style={{ marginTop: 24 }}>Entries marked "sample" are made-up history to show the dashboard. Orders, misses, pings and new stock are saved in this browser.</p>
@@ -203,7 +205,7 @@ export function Accuracy() {
             <button onClick={() => { setCopied(""); resetSet(); }}>Back to the sample set</button>
           </div>
         </details>
-        <div className="scroll"><table className="stack">
+        <Reveal amount={0.05} className="scroll"><table className="stack">
           <thead><tr><th>Messy line</th><th>Answer</th><th>Rules read</th><th>With AI</th></tr></thead>
           <tbody>{a.rows.map((x, i) => (
             <tr key={i}>
@@ -213,7 +215,7 @@ export function Accuracy() {
               <td data-l="With AI" className={x.ok2 ? "ok" : x.asked || a.ran ? "bad" : ""}>{x.r ? "(rules)" : x.asked ? (x.ai || "no answer") + (x.ok2 ? " ✓" : " ✗") : "–"}</td>
             </tr>
           ))}</tbody>
-        </table></div>
+        </table></Reveal>
       </div>
     </section>
   );

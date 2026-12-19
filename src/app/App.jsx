@@ -21,12 +21,6 @@ export default function App() {
           <div>
             <div className="brandrow">
               <a className="brand" href="/" aria-label="LineRescue home"><Logo className="" /><h1>LineRescue</h1></a>
-              <span className="proto">Live prototype</span>
-            </div>
-            <div className="caps">
-              <span className={E.caps.aiOn ? "on" : ""}>{E.caps.ai}</span>
-              <span className={E.caps.roomOn ? "on" : ""}>{E.caps.room}</span>
-              <span className={E.caps.dbOn ? "on" : ""}>{E.caps.db}</span>
             </div>
           </div>
           <nav aria-label="Views">
