@@ -1,6 +1,6 @@
 /* LineRescue design tokens: shared by the landing page and the app.
-   Direction: industrial control room. Graphite surfaces, one safety-orange accent,
-   mint green only for "confirmed / in stock", technical grotesk headings. */
+   Graphite surfaces, one safety-orange accent, green only for "confirmed / in stock".
+   IBM Plex Sans for text, IBM Plex Mono for part codes. */
 :root {
   color-scheme: dark;
   --bg: #0b0d10;
@@ -23,18 +23,18 @@
   --warn: #ffb020;            /* verify before fitting */
   --warn-soft: rgb(255 176 32 / 0.14);
 
-  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   --fs-xs: 0.75rem; --fs-sm: 0.875rem; --fs-base: 1rem; --fs-lg: 1.25rem;
   --fs-xl: 1.563rem; --fs-2xl: 1.953rem; --fs-3xl: 2.441rem; --fs-4xl: 3.052rem;
-  --fs-hero: clamp(2.6rem, 5.2vw + 0.6rem, 5.25rem);
+  --fs-hero: clamp(2.4rem, 4vw + 0.8rem, 4.25rem);
 
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px;
   --s-8: 32px; --s-10: 40px; --s-12: 48px; --s-16: 64px; --s-20: 80px; --s-24: 96px; --s-32: 128px;
 
-  --r-sm: 6px; --r-md: 10px; --r-lg: 16px; --r-xl: 24px; --r-full: 999px;
-  --shadow-2: 0 10px 30px rgb(0 0 0 / 0.35);
-  --shadow-glow: 0 0 0 1px rgb(255 106 43 / 0.35), 0 12px 40px rgb(255 106 43 / 0.18);
+  --r-sm: 4px; --r-md: 6px; --r-lg: 8px; --r-xl: 10px; --r-full: 999px;
+  --shadow-2: 0 8px 24px rgb(0 0 0 / 0.3);
 
   --container: 1240px;
   --gutter: clamp(16px, 4vw, 32px);

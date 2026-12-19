@@ -15,7 +15,7 @@ input,select,textarea{min-height:44px;font-size:16px;padding:8px 12px;border:1px
 .band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 .small{font-size:13.5px;color:var(--mute)}
-.tag{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;padding:1px 7px;border-radius:4px;border:1px solid currentColor;white-space:nowrap}
 .t-exact{color:var(--blue);background:var(--blueT);border-color:transparent}
 .t-drop{color:var(--blue)}
 .t-verify{color:var(--red)}
@@ -96,8 +96,7 @@ th{font-weight:600;font-size:14px;color:var(--mute)}
 .sum{display:flex;gap:24px;flex-wrap:wrap;margin:12px 0}
 .sum div b{display:block;font-size:30px;line-height:1.1}
 .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin:18px 0 26px}
-.kpi div{border-top:3px solid var(--ink);padding-top:8px}
-.kpi div:first-child{border-color:var(--red)}
+.kpi div{border-top:1px solid var(--line-2);padding-top:12px}
 .kpi b{display:block;font-size:clamp(30px,4vw,44px);line-height:1.05}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
 @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}

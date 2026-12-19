@@ -115,7 +115,6 @@ function Radar() {
   ST.res.forEach((o, i) => { rank[o.s.id] = [i + 1, o.rel]; });
   return (
     <div className="radar-wrap">
-      <span className="radar-sweep" aria-hidden="true" />
       <svg className="radar" viewBox="0 0 420 420" role="img" aria-label="Distance map of nearby part holders">
         <motion.circle cx="210" cy="210" fill="var(--blueT)" initial={false} animate={{ r: R(ST.radius) }} transition={{ duration: 0.6, ease }} />
         {[2, 5, 10, 15].map((k) => (
