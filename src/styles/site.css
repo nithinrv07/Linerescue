@@ -42,11 +42,6 @@ p { margin: 0; }
 .menu svg { width: 20px; height: 20px; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 
 /* ---------- Reveal & text motion ---------- */
-.reveal { opacity: 0; transform: translateY(18px); transition: opacity var(--dur-hero) var(--ease-soft) var(--d, 0s), transform var(--dur-hero) var(--ease-soft) var(--d, 0s); }
-.reveal.in { opacity: 1; transform: none; }
-[data-split] .w { display: inline-block; opacity: 0; transform: translateY(.4em); filter: blur(10px); transition: opacity .8s var(--ease-soft), transform .8s var(--ease-soft), filter .8s var(--ease-soft); transition-delay: calc(var(--i) * 70ms + 120ms); }
-[data-split].in .w { opacity: 1; transform: none; filter: blur(0); }
-.no-js .reveal, .no-js [data-split] .w { opacity: 1; transform: none; filter: none; }
 
 /* ---------- Hero ---------- */
 .hero { position: relative; padding-block: clamp(32px, 6vw, 88px) clamp(56px, 8vw, 120px); isolation: isolate; }
@@ -290,6 +285,5 @@ p { margin: 0; }
   .scene .pin-label text { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .reveal, [data-split] .w { opacity: 1 !important; transform: none !important; filter: none !important; }
   .track { animation: none; flex-wrap: wrap; }
 }

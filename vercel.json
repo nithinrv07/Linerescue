@@ -1,6 +1,7 @@
 {
-  "buildCommand": "node build.mjs",
-  "outputDirectory": "public",
+  "framework": "vite",
+  "buildCommand": "vite build",
+  "outputDirectory": "dist",
   "functions": { "api/ai.js": { "maxDuration": 60 } },
   "rewrites": [{ "source": "/app", "destination": "/app/index.html" }],
   "headers": [
@@ -8,6 +9,6 @@
       { "key": "X-Content-Type-Options", "value": "nosniff" },
       { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
     ] },
-    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }] }
+    { "source": "/assets/img/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }] }
   ]
 }

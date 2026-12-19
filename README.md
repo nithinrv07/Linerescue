@@ -13,19 +13,28 @@ Spare parts in minutes for stalled factory lines. LineRescue is a hyperlocal spa
 | AI reading of messy text, stock sheets and part photos | `api/ai.js` → Claude. On only when `ANTHROPIC_API_KEY` is set; otherwise the app shows "AI reading: off" and uses the rules alone |
 | Dealer phone (Ping-to-Confirm) | Live between two windows of the same browser (BroadcastChannel). Other replies are simulated |
 | Saved orders, misses and listings | The visitor's own browser (localStorage) |
+| Stock sheet import | `.xlsx` and `.csv`, read in the browser |
 | Voice search | The browser's speech recognition (Chrome, Edge, Safari) |
 
 Dealers, factories and their stock are sample data made up for the prototype.
 
 ## Layout
 
+Built with React 19 and Vite, with [Motion](https://motion.dev) for animation. Two pages, one build:
+
 ```
-site/            landing page and shared assets (tokens.css, site.css, app-theme.css, site.js, images)
-src/app.html     the prototype app (single file, vanilla JS)
-src/shim.js      browser stand-ins for AI, saved data, live link and voice
-api/ai.js        Vercel function: builds the prompts server-side and calls Claude
-build.mjs        writes public/ (landing + re-themed app); Vercel runs it on each deploy
+index.html              landing page entry          -> src/landing/
+app/index.html          app entry                   -> src/app/
+src/landing/            landing sections (Landing.jsx) and motion helpers (motion.jsx)
+src/app/                app shell (App.jsx), views (Breakdown.jsx, Views.jsx), engine.js, sample data
+src/lib/partdna.js      Part DNA decoder: rules that turn messy part text into one canonical part
+src/lib/caps.js         AI (/api/ai), saved data (localStorage), live link (BroadcastChannel), voice
+src/styles/             design tokens, landing styles, app theme
+public/assets/img/      logo and social preview image
+api/ai.js               Vercel function: builds the prompts server-side and calls Claude
 ```
+
+`src/app/engine.js` holds all app state and logic (search, ranking, Ping-to-Confirm, import, dashboard, accuracy test) as plain JavaScript; components read it through `useEngine()`.
 
 ## Run locally
 
@@ -34,11 +43,13 @@ npm install
 ```
 
 ```bash
-node build.mjs
+npm run dev
 ```
 
+`npm run dev` serves the pages at http://localhost:5173 and http://localhost:5173/app/. The AI endpoint only runs under Vercel, so locally the app shows "AI reading: off". To try the AI too, run `npx vercel dev` instead.
+
 ```bash
-npx vercel dev
+npm run build
 ```
 
 ## Turn on AI
