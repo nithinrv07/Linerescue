@@ -1,0 +1,55 @@
+/* LineRescue design tokens: shared by the landing page and the app.
+   Direction: industrial control room. Graphite surfaces, one safety-orange accent,
+   mint green only for "confirmed / in stock", technical grotesk headings. */
+:root {
+  color-scheme: dark;
+  --bg: #0b0d10;
+  --surface: #12151a;
+  --surface-2: #181c23;
+  --surface-3: #1f242d;
+  --line: rgb(255 255 255 / 0.08);
+  --line-2: rgb(255 255 255 / 0.14);
+  --text: #eef1f5;
+  --muted: #9aa3b0;
+  --faint: #6b7380;
+
+  --accent: #ff6a2b;          /* safety orange: primary action, urgent, the plant */
+  --accent-hover: #ff8452;
+  --accent-fg: #1a0a02;       /* dark text on orange: 7.9:1 */
+  --accent-soft: rgb(255 106 43 / 0.14);
+  --ok: #3ddc97;              /* confirmed, exact match, in stock */
+  --ok-fg: #04170e;
+  --ok-soft: rgb(61 220 151 / 0.13);
+  --warn: #ffb020;            /* verify before fitting */
+  --warn-soft: rgb(255 176 32 / 0.14);
+
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fs-xs: 0.75rem; --fs-sm: 0.875rem; --fs-base: 1rem; --fs-lg: 1.25rem;
+  --fs-xl: 1.563rem; --fs-2xl: 1.953rem; --fs-3xl: 2.441rem; --fs-4xl: 3.052rem;
+  --fs-hero: clamp(2.6rem, 5.2vw + 0.6rem, 5.25rem);
+
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px;
+  --s-8: 32px; --s-10: 40px; --s-12: 48px; --s-16: 64px; --s-20: 80px; --s-24: 96px; --s-32: 128px;
+
+  --r-sm: 6px; --r-md: 10px; --r-lg: 16px; --r-xl: 24px; --r-full: 999px;
+  --shadow-2: 0 10px 30px rgb(0 0 0 / 0.35);
+  --shadow-glow: 0 0 0 1px rgb(255 106 43 / 0.35), 0 12px 40px rgb(255 106 43 / 0.18);
+
+  --container: 1240px;
+  --gutter: clamp(16px, 4vw, 32px);
+
+  --dur-instant: 100ms; --dur-fast: 180ms; --dur-base: 280ms; --dur-slow: 480ms; --dur-hero: 900ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-soft: cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

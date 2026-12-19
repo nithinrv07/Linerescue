@@ -1,0 +1,12 @@
+{
+  "name": "linerescue",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0"
+  },
+  "engines": { "node": ">=20" }
+}

@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LineRescue prototype</title>
+<meta name="claude:search" content="A working prototype of a hyperlocal spare-parts finder for factories whose production line has stopped. Search by part code, voice or a photo that AI reads, see nearby dealers, factories and repair shops ranked by time-to-hand on a distance map, then ping the top three and get a YES from a teammate's live phone. Includes a messy stock-sheet importer with AI clean-up, a cluster dashboard of orders and missed searches, and a matcher accuracy test.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--soft:light-dark(#f3f4f7,#171b22);--ink:light-dark(#10131a,#e9ebf0);--mute:light-dark(#585e6b,#a3a9b6);--line:light-dark(#d9dce3,#2b303b);--red:light-dark(#c1121f,#ff5d67);--blue:light-dark(#0b4f8a,#76b6f2);--blueT:light-dark(#e4eef8,#16283a);--redT:light-dark(#fbe7e8,#3a1a1d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+button.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+button.alt{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.small{font-size:13.5px;color:var(--mute)}
+.tag{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.t-exact{color:var(--blue);background:var(--blueT);border-color:transparent}
+.t-drop{color:var(--blue)}
+.t-verify{color:var(--red)}
+.t-ai{color:var(--ink);background:var(--soft);border-color:var(--line)}
+.scroll{overflow-x:auto}
+.ok{color:var(--blue);font-weight:600}.bad{color:var(--red);font-weight:600}
+@keyframes pulse{from{r:9;opacity:.9}to{r:22;opacity:0}}
+@keyframes ring{0%,100%{transform:rotate(0)}20%{transform:rotate(-3deg)}40%{transform:rotate(3deg)}60%{transform:rotate(-2deg)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{background:var(--red);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;justify-content:space-between}
+header h1{font-size:clamp(32px,4.4vw,48px)}
+header p{margin:6px 0 0;max-width:60ch;opacity:.92}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav button{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+nav button[aria-current=page]{background:#fff;color:#8e0d17;border-color:#fff;font-weight:600}
+.caps{display:flex;gap:6px 14px;flex-wrap:wrap;margin-top:10px;font-size:13.5px}
+.caps span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:rgba(255,255,255,.4);vertical-align:1px}
+.caps span.on::before{background:#fff}
+</style>
+<header class="band">
+ <div class="wrap">
+  <div>
+   <h1>LineRescue</h1>
+   <p>Find the spare part that restarts a stopped line: confirmed on a nearby shelf in minutes, ranked by time-to-hand.</p>
+   <div class="caps" id="caps"><span id="cap-ai">AI reading: starting</span><span id="cap-room">Live phone: starting</span><span id="cap-db">Saved data: starting</span></div>
+  </div>
+  <nav aria-label="Views">
+   <button data-v="breakdown" aria-current="page">Breakdown search</button>
+   <button data-v="dealer">Dealer phone</button>
+   <button data-v="stock">Add stock</button>
+   <button data-v="cluster">Cluster dashboard</button>
+   <button data-v="accuracy">Accuracy test</button>
+  </nav>
+ </div>
+</header>
+
+<style>
+.view[hidden]{display:none}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.ask{display:flex;gap:8px;flex-wrap:wrap}
+.ask input{flex:1 1 220px}
+.mic[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.photos{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.photos button{padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;width:104px}
+.photos svg{width:90px;height:64px}
+.upl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.upl label{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1px dashed var(--mute);border-radius:8px;cursor:pointer}
+.upl input{position:absolute;opacity:0;width:1px;height:1px}
+.upl label:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+.dec{margin-top:16px;padding:16px;border-radius:10px;background:var(--soft)}
+.dec h3{font-size:19px;margin:4px 0}
+.dec img{max-width:120px;max-height:90px;border-radius:6px;float:right;margin:0 0 8px 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.radar{width:100%;max-width:520px;display:block;margin:8px auto 0}
+.legend{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-size:13.5px;color:var(--mute)}
+.res{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.res li{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 12px}
+.res li.win{border:2px solid var(--blue)}
+.res .n{font-size:22px;font-weight:700;color:var(--mute);grid-row:span 3}
+.res .top{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;justify-content:space-between}
+.res b{font-size:17px}
+.eta{font-size:22px;font-weight:700;color:var(--blue);white-space:nowrap}
+.fix{margin-top:14px;padding:14px;border:1px dashed var(--mute);border-radius:10px}
+.live{margin-top:12px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);font-size:14.5px}
+.live.on{border-color:var(--blue);background:var(--blueT)}
+</style>
+<main>
+<section class="view band" id="v-breakdown">
+ <div class="wrap grid">
+  <div>
+   <h2 style="font-size:clamp(26px,3vw,34px)">Line 2 is down. What part do you need?</h2>
+   <p class="small">Type the code as written on the part or the sheet, say it, or send a photo of the part or its nameplate.</p>
+   <form class="ask" id="askf">
+    <input id="q" aria-label="Part code or description" placeholder="e.g. 6205-2RS, bearing 25x52, B-52 belt" autocomplete="off">
+    <button type="button" class="mic" id="mic" aria-pressed="false" hidden>Speak</button>
+    <select id="rad" aria-label="Search radius"><option value="5">5 km</option><option value="10" selected>10 km</option><option value="15">15 km</option></select>
+    <button class="alt" type="submit">Search</button>
+   </form>
+   <div class="upl"><label>Send a part photo<input type="file" id="ph" accept="image/*"></label><span class="small" id="phn">AI reads the markings, then Part DNA decodes them.</span></div>
+   <p class="small" style="margin:10px 0 0">Or try a sample photo:</p>
+   <div class="photos" id="photos"></div>
+   <div class="dec" id="dec"></div>
+   <div class="live" id="livebox"></div>
+   <div id="pingbox"></div>
+  </div>
+  <div>
+   <svg class="radar" id="radar" viewBox="0 0 420 420" role="img" aria-label="Distance map of nearby part holders"></svg>
+   <div class="legend"><span>● exact</span><span>◯ drop-in</span><span style="color:var(--red)">◯ verify</span><span>◇ repair shop</span><span>· no match</span></div>
+   <p class="small" style="text-align:center;margin:4px 0 14px">Your plant at the centre, Hingna MIDC. Holders placed by distance and direction (scale widens near the centre). Sample sellers, made up for this prototype.</p>
+   <h3 style="font-size:20px;margin-bottom:2px" id="rh">Ranked by time-to-hand</h3>
+   <p class="small" style="margin:0 0 8px">Expected time-to-hand = fastest ETA, plus a penalty when the part is less likely to really be on the shelf.</p>
+   <ul class="res" id="res"></ul>
+   <div id="fix"></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.phone{margin-top:16px;border:1px solid var(--line);border-radius:22px;padding:12px;background:var(--soft);max-width:380px}
+.phone.ringing{animation:ring .9s ease-in-out 3}
+.phone .bar{display:flex;justify-content:space-between;font-size:13.5px;color:var(--mute);padding:0 6px 8px}
+.chat{background:light-dark(#e9e3da,#1d2128);border-radius:14px;padding:12px;min-height:150px;display:flex;flex-direction:column;gap:8px}
+.msg{background:light-dark(#fff,#2a2f38);border-radius:10px;padding:8px 12px;max-width:92%;font-size:15px}
+.msg.me{align-self:flex-end;background:light-dark(#d9f2d0,#244030)}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.btns button{flex:1;min-width:84px;font-size:15px;padding:6px 8px}
+.clock{font-size:40px;font-weight:700;color:var(--red);line-height:1}
+.st{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px;font-size:15px}
+.st li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.pass{margin-top:16px;border:2px solid var(--blue);border-radius:12px;padding:16px;background:var(--blueT)}
+.pass .code{font-size:34px;font-weight:700;letter-spacing:.04em;color:var(--blue)}
+.choice{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
+.choice button{text-align:left;display:flex;flex-direction:column;align-items:flex-start;padding:10px 12px}
+.choice button[aria-pressed=true]{border:2px solid var(--blue)}
+.dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:800px){.dl{grid-template-columns:minmax(0,1fr)}}
+.dl .phone{max-width:420px;margin:0 auto;width:100%}
+.dl .chat{min-height:320px}
+.dl .btns button{min-height:56px;font-size:18px}
+.steps{padding-left:1.3em}.steps li{margin-bottom:8px}
+</style>
+<section class="view band" id="v-dealer" hidden>
+ <div class="wrap dl">
+  <div>
+   <h2 style="font-size:clamp(26px,3vw,34px)">The dealer's phone</h2>
+   <p>Open this view on a second phone or laptop during the demo. When the engineer taps <b>Urgent</b>, the ping lands here and your YES or NO goes straight back to their screen.</p>
+   <ol class="steps">
+    <li>Open this page on the second device, signed in to Claude, and pick <b>Dealer phone</b>.</li>
+    <li>On the main screen, search a part and tap <b>Urgent: ping the top 3</b>.</li>
+    <li>This phone rings as the top-ranked seller. Tap YES and the main screen locks the part and issues a gate pass.</li>
+   </ol>
+   <p class="small" id="dlstat">Connecting…</p>
+  </div>
+  <div class="phone" id="dphone"><div class="bar"><span id="dname">Dealer</span><span>WhatsApp</span></div><div class="chat" id="dchat"></div></div>
+ </div>
+</section>
+
+<style>
+.stk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px;align-items:start}
+@media(max-width:900px){.stk{grid-template-columns:minmax(0,1fr)}}
+.stk label{display:block;font-size:14px;color:var(--mute);margin-top:12px}
+.stk label input,.stk label select{display:block;width:100%;margin-top:4px;color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--mute)}
+.sum{display:flex;gap:24px;flex-wrap:wrap;margin:12px 0}
+.sum div b{display:block;font-size:30px;line-height:1.1}
+</style>
+<section class="view band" id="v-stock" hidden>
+ <div class="wrap stk">
+  <div>
+   <h2 style="font-size:clamp(26px,3vw,34px)">Drop in the sheet you already keep</h2>
+   <p class="small">Any Excel or CSV, any column names, any spelling. LineRescue finds the part column and decodes each row; AI cleans up the rows rules can't read.</p>
+   <label>Seller
+    <select id="who"></select>
+   </label>
+   <div id="newshop">
+    <label>Shop name <input id="nsn" value="Gajanan Spares"></label>
+    <label>Road distance from the estate gate (km) <input id="nsk" type="number" min="0.2" max="15" step="0.1" value="1.8"></label>
+   </div>
+   <label>Each listing is <select id="lmode"><option value="Sell">Sell</option><option value="Pool">Lend via Pool</option><option value="Hidden">Hidden</option></select></label>
+   <label>Stock sheet (.xlsx, .xls or .csv) <input type="file" id="sheet" accept=".xlsx,.xls,.csv" style="border:0;padding:4px 0"></label>
+   <div class="row" style="margin-top:12px"><button id="sample">Use a sample messy sheet</button></div>
+  </div>
+  <div id="imp"><p class="small" style="margin-top:8px">Load a sheet to see it turned into clean listings.</p></div>
+ </div>
+</section>
+
+<style>
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin:18px 0 26px}
+.kpi div{border-top:3px solid var(--ink);padding-top:8px}
+.kpi div:first-child{border-color:var(--red)}
+.kpi b{display:block;font-size:clamp(30px,4vw,44px);line-height:1.05}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.bars{display:grid;gap:8px;margin-top:10px}
+.bars div{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14.5px}
+.bars i{display:block;height:14px;background:var(--blue);border-radius:3px}
+.bars i.r{background:var(--red)}
+</style>
+<section class="view band" id="v-cluster" hidden>
+ <div class="wrap">
+  <h2 style="font-size:clamp(26px,3vw,34px)" id="ch">Hingna MIDC cluster</h2>
+  <p class="small" id="chs"></p>
+  <div class="kpi" id="kpi"></div>
+  <div class="two">
+   <div>
+    <h3 style="font-size:20px">Time to hand per order (min)</h3>
+    <div class="bars" id="tth"></div>
+    <label class="small" style="display:block;margin-top:16px">Usual wait without LineRescue, in hours (your assumption, used for "hours saved")
+     <input id="base" type="number" min="1" max="200" value="24" style="display:block;margin-top:4px;width:8em">
+    </label>
+   </div>
+   <div>
+    <h3 style="font-size:20px">Miss map: searched nearby, not found</h3>
+    <p class="small" style="margin:2px 0 8px">What local dealers should stock, and who to onboard next.</p>
+    <div class="scroll"><table id="miss"></table></div>
+    <h3 style="font-size:20px;margin-top:22px">Seller reliability</h3>
+    <div class="bars" id="relb"></div>
+   </div>
+  </div>
+  <p class="small" style="margin-top:24px" id="cnote">Entries marked "sample" are made-up history to show the dashboard; everything you do in this page is added live.</p>
+  <div class="row"><button id="wipe" hidden>Clear saved demo data</button><span class="small" id="wipem"></span></div>
+ </div>
+</section>
+
+<style>
+.acc{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px;margin:20px 0}
+.acc b{display:block;font-size:clamp(36px,5vw,56px);line-height:1}
+.acc i{display:block;height:12px;border-radius:3px;background:var(--blue);margin-top:8px}
+.acc .r i{background:var(--mute)}
+textarea{width:100%;min-height:120px;font-size:14.5px;line-height:1.4}
+</style>
+<section class="view band" id="v-accuracy" hidden>
+ <div class="wrap">
+  <h2 style="font-size:clamp(26px,3vw,34px)">How often does Part DNA read a messy line right?</h2>
+  <p class="small" style="max-width:70ch">Each line is decoded to one canonical part and compared with the answer. Rules run first; the AI fallback only sees the lines rules could not read. The built-in set is a sample written for this prototype. Paste your 200 real dealer strings below for the number that goes in the pitch.</p>
+  <div class="acc" id="accn"></div>
+  <div class="row"><button class="alt" id="runai">Run AI fallback on the lines rules missed</button><button id="cpacc">Copy result</button><span class="small" id="accm"></span></div>
+  <details style="margin:18px 0">
+   <summary>Use your own test set</summary>
+   <p class="small">One line per string: the raw text, a comma, the right answer. Answers look like <code>6205-2RS</code>, <code>6204-ZZ</code>, <code>6206</code>, <code>B-52</code>, <code>CTR 32A</code>, <code>SEAL 35x52x7</code>, <code>MOTOR 3HP</code>.</p>
+   <textarea id="tset" aria-label="Test set, one raw string and answer per line"></textarea>
+   <div class="row" style="margin-top:8px"><button id="useset">Score this set</button><button id="resetset">Back to the sample set</button></div>
+  </details>
+  <div class="scroll"><table class="stack" id="acct"></table></div>
+ </div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=()=>new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+
+/* ---------- Part DNA decoder (rules first) ---------- */
+const DIM={60:[[10,26,8],[12,28,8],[15,32,9],[17,35,10],[20,42,12],[25,47,12],[30,55,13],[35,62,14],[40,68,15],[45,75,16],[50,80,16]],
+62:[[10,30,9],[12,32,10],[15,35,11],[17,40,12],[20,47,14],[25,52,15],[30,62,16],[35,72,17],[40,80,18],[45,85,19],[50,90,20]],
+63:[[10,35,11],[12,37,12],[15,42,13],[17,47,14],[20,52,15],[25,62,17],[30,72,19],[35,80,21],[40,90,23],[45,100,25],[50,110,27]]};
+const BRANDS=['SKF','FAG','NBC','NTN','KOYO','ZKL','TIMKEN','NSK','FENNER','GATES','DUNLOP','SCHNEIDER','SIEMENS','ABB','CROMPTON','KIRLOSKAR'];
+const sealOf=t=>/2RS|RS1|RSH|LLU|DDU| RS |SEALED|RUBBER/.test(t)?'sealed':/ZZ|2Z| Z |SHIELD|METAL/.test(t)?'shielded':/ OPEN /.test(t)?'open':'';
+function brg(s,c,seal,brand,method,conf){
+ const dim=DIM[s][c],d=dim?dim[0]:(c<4?[10,12,15,17][c]:c*5),code=`${s}${String(c).padStart(2,'0')}`;
+ const sl={sealed:'rubber-sealed both sides',shielded:'metal-shielded',open:'open'}[seal]||'seal type not stated';
+ return {fam:'bearing',code,seal,brand,key:'brg-'+code,method,conf,
+  label:`Ball bearing ${code}${seal==='sealed'?'-2RS':seal==='shielded'?'-ZZ':''}`,
+  spec:`Deep-groove, ${d} mm bore${dim?`, ${dim[1]} mm OD, ${dim[2]} mm wide`:''}, ${sl}`};
+}
+function decode(raw){
+ const t=' '+String(raw||'').toUpperCase().replace(/[×*]/g,'X').replace(/[^A-Z0-9X\-\/\. ]/g,' ').replace(/\s+/g,' ').trim()+' ';
+ const brand=BRANDS.find(b=>new RegExp('[^A-Z]'+b+'[^A-Z]').test(t))||'';
+ let m;
+ if(/CONTACTOR/.test(t)&&(m=t.match(/(\d{1,3}) ?A(MP)?[^A-Z]/))){
+  const v=t.match(/(\d{3}) ?V/);
+  return {fam:'contactor',amps:+m[1],volt:v?+v[1]:0,brand,key:`ctr-${m[1]}`,method:'code rules',conf:v?.95:.75,
+   label:`Contactor ${m[1]} A`,spec:v?`${v[1]} V coil`:'coil voltage not stated'};
+ }
+ const hp=t.match(/(\d+(\.\d+)?) ?HP/),kw=t.match(/(\d+(\.\d+)?) ?KW/);
+ if(/MOTOR/.test(t)&&(hp||kw)||hp){
+  const p=hp?+hp[1]:Math.round(+kw[1]/.746*2)/2,r=t.match(/(\d{3,4}) ?RPM/);
+  return {fam:'motor',hp:p,rpm:r?+r[1]:0,brand,key:'mtr-'+p,method:'code rules',conf:r?.9:.7,label:`Induction motor ${p} HP`,spec:r?`${r[1]} rpm`:'speed not stated'};
+ }
+ if(/OIL ?SEAL/.test(t)&&(m=t.match(/(\d{1,3}) ?X ?(\d{1,3}) ?X ?(\d{1,2})/)))
+  return {fam:'seal',brand,key:`seal-${m[1]}x${m[2]}x${m[3]}`,method:'code rules',conf:.95,label:`Oil seal ${m[1]}×${m[2]}×${m[3]}`,spec:'Shaft × bore × width, mm'};
+ if(m=t.match(/[^0-9](6[023])(\d{2})(?![0-9])/)){const s=+m[1],c=+m[2],seal=sealOf(t.slice(m.index)+' ');return brg(s,c,seal,brand,'code rules',seal?.97:.85);}
+ if(/BRG|BEARING|BRNG/.test(t)&&(m=t.match(/(\d{1,3}) ?X ?(\d{1,3})(?: ?X ?(\d{1,2}))?/))){
+  for(const s of [60,62,63]){const c=DIM[s].findIndex(x=>x[0]==m[1]&&x[1]==m[2]&&(!m[3]||x[2]==m[3]));if(c>=0)return brg(s,c,sealOf(t),brand,'size lookup',m[3]?.9:.8);}
+ }
+ if((/BELT|FENNER|GATES|DUNLOP/.test(t)||/^ (SPZ|SPA|SPB|SPC|[ABCD]) ?-? ?\d{2,4} $/.test(t))&&(m=t.match(/[^A-Z](SPZ|SPA|SPB|SPC|A|B|C|D) ?-? ?(\d{2,4})(?![0-9])/))){
+  const sp=m[1].startsWith('SP');
+  return {fam:'belt',sec:m[1],len:+m[2],brand,key:`belt-${m[1]}-${m[2]}`,method:'code rules',conf:.95,label:`V-belt ${m[1]}-${m[2]}`,spec:`Section ${m[1]}, ${m[2]} ${sp?'mm':'inch'} length`};
+ }
+ return null;
+}
+/* one canonical id per part, used by the accuracy test */
+function canon(d){
+ if(!d)return '';
+ if(d.fam==='bearing')return d.code+(d.seal==='sealed'?'-2RS':d.seal==='shielded'?'-ZZ':'');
+ if(d.fam==='belt')return `${d.sec}-${d.len}`;
+ if(d.fam==='contactor')return `CTR ${d.amps}A`;
+ if(d.fam==='seal')return 'SEAL '+d.key.slice(5);
+ if(d.fam==='motor')return `MOTOR ${d.hp}HP`;
+ return '';
+}
+const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9.]/g,'');
+function relate(q,l){
+ if(!q||!l||q.fam!==l.fam)return null;
+ const bn=q.brand&&l.brand&&q.brand!==l.brand?` (${l.brand} for ${q.brand}, same ISO size)`:'';
+ if(q.fam==='bearing'){
+  if(q.code!==l.code)return null;
+  const a=q.seal,b=l.seal;
+  if(a&&b&&a===b)return ['exact','Same code and seal'+bn];
+  if(!a&&b)return ['exact',`Same code; sheet says ${b}`+bn];
+  if(!a&&!b)return ['exact','Same code'+bn];
+  if(a==='shielded'&&b==='sealed')return ['drop-in','Sealed instead of shielded: equal or better protection'];
+  if(a==='sealed'&&b==='shielded')return ['verify','Shielded, not sealed: fine for clean dry duty; check for dust or wash-down'];
+  return ['verify','Sheet does not say sealed or shielded; ask on the ping'];
+ }
+ if(q.fam==='belt')return q.sec===l.sec&&q.len===l.len?['exact','Same section and length'+bn]:null;
+ if(q.fam==='seal')return q.key===l.key?['exact','Same size'+bn]:null;
+ if(q.fam==='contactor'){
+  if(q.volt&&l.volt&&q.volt!==l.volt)return null;
+  if(q.amps===l.amps)return ['exact','Same rating'+(l.volt?`, ${l.volt} V coil`:'')];
+  if(l.amps>q.amps&&l.amps<=q.amps*1.6)return ['drop-in',`${l.amps} A instead of ${q.amps} A: higher rating, same coil`];
+  return null;
+ }
+ if(q.fam==='motor'){
+  if(q.rpm&&l.rpm&&q.rpm!==l.rpm)return null;
+  if(q.hp===l.hp)return ['exact','Same power'+(l.rpm?` and ${l.rpm} rpm`:'')];
+  if(l.hp>q.hp&&l.hp<=q.hp*1.5)return ['verify',`${l.hp} HP instead of ${q.hp} HP: check frame size and mounting`];
+ }
+ return null;
+}
+const tri=s=>{s=' '+String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ')+' ';const g=new Set();for(let i=0;i<s.length-2;i++)g.add(s.slice(i,i+3));return g};
+const sim=(a,b)=>{const A=tri(a),B=tri(b);let n=0;A.forEach(x=>B.has(x)&&n++);return n/Math.max(1,Math.min(A.size,B.size))};
+
+/* ---------- AI (Claude through the page's sample capability) ---------- */
+let AI=null,AIimg=false,AIoff='';
+const FORMAT=`Map it to ONE canonical string in exactly one of these forms:
+- deep-groove ball bearing: series and bore code, then -2RS if rubber-sealed, -ZZ if metal-shielded, nothing if not stated. Examples: "6205-2RS", "6304-ZZ", "6206". Convert sizes to the code (25 mm bore, 52 mm OD = 6205; 30 bore, 72 OD = 6306).
+- V-belt: section-length, e.g. "B-52", "SPZ-1000". Spoken numbers count ("B fifty two" = "B-52").
+- contactor: "contactor <amps>A <coil volts>V", volts left out if not stated, e.g. "contactor 32A 415V". Catalogue numbers count (Schneider LC1D32 = 32 A).
+- oil seal: "oil seal <shaft>x<bore>x<width>" in mm.
+- induction motor: "motor <hp> HP <rpm> RPM", rpm left out if not stated; convert kW to HP (2.2 kW = 3 HP).
+If it is none of these, or you cannot tell, use "".`;
+async function aiOne(text){
+ const p=`You normalise messy spare-part descriptions written by Indian factory engineers and dealers (English, Hindi or Marathi, any script, typos, shorthand).\n${FORMAT}\nReturn only JSON: {"canonical": string, "confidence": number from 0 to 1, "reason": string under 15 words}.\nText: """${String(text).slice(0,300)}"""`;
+ const v=await AI.json(p);
+ return {canonical:typeof v?.canonical==='string'?v.canonical.slice(0,60):'',conf:Math.max(0,Math.min(1,+v?.confidence||0)),reason:typeof v?.reason==='string'?v.reason.slice(0,120):''};
+}
+async function aiPhoto(blob){
+ const p=`This is a photo of an industrial spare part, its nameplate or its box, sent by a maintenance engineer whose line has stopped. Read every code or marking you can see on it.\n${FORMAT}\nReturn only JSON: {"seen": the markings exactly as printed (under 80 characters), "canonical": string, "confidence": number from 0 to 1, "reason": string under 15 words}.`;
+ const v=await AI.json(p,{images:[blob]});
+ return {seen:typeof v?.seen==='string'?v.seen.slice(0,80):'',canonical:typeof v?.canonical==='string'?v.canonical.slice(0,60):'',conf:Math.max(0,Math.min(1,+v?.confidence||0)),reason:typeof v?.reason==='string'?v.reason.slice(0,120):''};
+}
+async function aiBatch(lines){
+ const p=`You normalise messy spare-part descriptions from Indian factory stock sheets (English, Hindi or Marathi, any script, typos, shorthand). For each numbered line:\n${FORMAT}\nReturn only JSON: {"items":[{"i": line number, "canonical": string, "confidence": number from 0 to 1}]}, one item per line.\n`+lines.map((t,i)=>`${i}. ${String(t).slice(0,200)}`).join('\n');
+ const v=await AI.json(p),out=[];
+ (Array.isArray(v?.items)?v.items:[]).forEach(x=>{const i=+x?.i;if(Number.isInteger(i)&&i>=0&&i<lines.length)out[i]={canonical:typeof x.canonical==='string'?x.canonical.slice(0,60):'',conf:Math.max(0,Math.min(1,+x.confidence||0))}});
+ return out;
+}
+const aiErr=e=>{if(e?.code==='not_granted'){AI=null;AIoff='AI was not allowed in this view';capAI();}return e?.code==='rate_limited'?'AI is busy (rate limit). Try again in a minute.':e?.code==='not_granted'?'AI is not allowed in this view.':'AI could not answer this time.'};
+function fromAI(r,method){
+ const d=r.canonical?decode(r.canonical):null;if(!d)return null;
+ return {...d,method,conf:r.conf,ai:true,aiwhy:r.reason};
+}
+async function shrink(file){
+ try{const b=await createImageBitmap(file),k=Math.min(1,1280/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||file),'image/jpeg',.85))}catch(e){return file}
+}
+
+/* ---------- Sample cluster ---------- */
+const BASE=[
+ {id:'s1',name:'Shree Bearing House',kind:'dealer',km:2.1,deg:40,rel:.92,age:0,items:[['SKF 6205-2RSH',6],['SKF 6204 2RS',4],['6305 ZZ C3',2],['Fenner B-52 V belt',3]]},
+ {id:'s2',name:'Vidarbha Power Transmission',kind:'dealer',km:3.4,deg:112,rel:.86,age:2,items:[['FAG 6205 ZZ',10],['V-Belt B 54',5],['Belt SPZ 1000',4],['Oil seal 35x52x7',8]]},
+ {id:'s3',name:'Hingna Electricals',kind:'dealer',km:1.6,deg:205,rel:.8,age:0,items:[['6205 2RS NBC',3],['Contactor 32A 415V coil',2],['Contactor 40A 415V',1],['Brg 6206 sealed',2]]},
+ {id:'s4',name:'Om Industrial Spares',kind:'dealer',km:5.8,deg:300,rel:.7,age:5,items:[['6205-2RS1 SKF',8],['a-42 vbelt',6],['6305 2RS C3',3]]},
+ {id:'s5',name:'Kalpak Auto Components',kind:'factory',mode:'Surplus',km:.9,deg:160,rel:.78,age:1,items:[['Brg 25x52x15 sealed',2],['3 HP motor 1440 RPM',1]]},
+ {id:'s6',name:'Deccan Forge',kind:'factory',mode:'Pool',km:3,deg:250,rel:.88,age:2,items:[['6205 bearing',2],['Contactor 32A 415V',1],['5 HP motor 1440 rpm',1]]},
+ {id:'s7',name:'Sai Motor Rewinding',kind:'repair',km:2.6,deg:78,rel:.9,age:0,fix:'Motor rewinding, usually same or next day',items:[]},
+ {id:'s8',name:'Patil Engineering Works',kind:'repair',km:4.4,deg:18,rel:.85,age:0,fix:'Shaft, pulley and housing machining',items:[]},
+ {id:'s9',name:'Nagpur Belt Centre',kind:'dealer',km:7.5,deg:340,rel:.82,age:1,items:[['B52 FENNER',12],['B-52 Gates',4],['SPA 1250 belt',3]]},
+ {id:'s10',name:'Butibori Bearing Mart',kind:'dealer',km:12.5,deg:140,rel:.75,age:3,items:[['6205 2RS ZKL',20],['6204 ZZ',15]]},
+ {id:'s11',name:'Mahalaxmi Plastics',kind:'factory',mode:'Surplus',km:2.8,deg:325,rel:.6,age:9,items:[['ball bearing 6204',3],['V belt A42',2]]}
+];
+/* live = what people add: saved in the page's database when it is available, else kept in this tab */
+const live={orders:[],misses:[],sellers:[],pings:[]};
+let SELLERS=[],LIST=[],SOLD={};
+function rebuild(){
+ SELLERS=BASE.map(s=>({...s}));
+ live.sellers.forEach(x=>{
+  if(x.base&&SELLERS.find(s=>s.id===x.base))return;
+  SELLERS.push({id:'d'+x.id,name:String(x.name||'New shop').slice(0,60),kind:'dealer',km:Math.min(15,Math.max(.2,+x.km||2)),deg:+x.deg||0,rel:.8,age:0,items:[]});
+ });
+ LIST=[];
+ SELLERS.forEach(s=>s.items.forEach(([r,q])=>LIST.push({sid:s.id,raw:r,qty:q,mode:s.mode==='Pool'?'Pool':'Sell',dec:decode(r)})));
+ live.sellers.forEach(x=>{const sid=x.base&&SELLERS.find(s=>s.id===x.base)?x.base:'d'+x.id;(Array.isArray(x.items)?x.items:[]).forEach(it=>{if(!Array.isArray(it))return;const [r,q,mode,ai]=it;const dec=decode(r)||(ai?decode(ai):null);LIST.push({sid,raw:String(r).slice(0,120),qty:+q||0,mode:mode==='Pool'?'Pool':mode==='Hidden'?'Hidden':'Sell',dec:dec&&ai&&!decode(r)?{...dec,method:'AI normaliser',ai:true,conf:.8}:dec})})});
+ SOLD={};live.orders.forEach(o=>{SOLD[o.seller]=(SOLD[o.seller]||0)+1});
+ SELLERS.forEach(s=>{const n=SOLD[s.name]||0;s.rel=Math.min(.99,s.rel+.02*n);if(n)s.age=0});
+ LIST.forEach(l=>{const k=l.sid+'|'+l.raw;if(GONE.has(k))l.qty=0});
+ const wv=$('#who').value;$('#who').innerHTML='<option value="new">New shop</option>'+SELLERS.filter(s=>s.kind!=='repair').map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');if(wv&&S(wv))$('#who').value=wv;
+ $('#newshop').hidden=$('#who').value!=='new';
+}
+const GONE=new Set();
+const S=id=>SELLERS.find(s=>s.id===id);
+const freshF=a=>a===0?1:a<=2?.85:a<=5?.7:.5;
+const freshT=a=>a===0?'confirmed today':a===1?'sheet 1 day old':a<=7?`sheet ${a} days old`:'sheet over a week old';
+const kindT=s=>s.kind==='dealer'?'Dealer':s.kind==='repair'?'Repair shop':s.mode==='Pool'?'Factory · lends via Pool':'Factory · surplus';
+
+const SAMPLEORD=[{part:'6204-2RS bearing',seller:'Shree Bearing House',tth:34,sample:1},{part:'V-belt B-54',seller:'Vidarbha Power Transmission',tth:52,sample:1},{part:'Contactor 32 A',seller:'Hingna Electricals',tth:27,sample:1}];
+const SAMPLEMISS=[{q:'Proximity sensor M18 PNP',when:'sample',km:10},{q:'Gear coupling 42 mm',when:'sample',km:10}];
+const ST={q:'',dec:null,photo:'',img:'',res:[],fix:[],radius:10,ping:null,busy:'',note:'',view:'breakdown'};
+
+let DB=null;
+async function save(col,obj){
+ obj={...obj,at:Date.now()};
+ if(DB){try{await DB.collection(col).add(obj);return}catch(e){if(e?.code==='quota_exceeded')$('#wipem').textContent='The saved data is full: clear the demo data to keep saving.'}}
+ live[col].push({...obj,id:'l'+Math.random().toString(36).slice(2)});
+ rebuild();drawAll();
+}
+
+/* ---------- Search ---------- */
+function search(q,dec,log=dec===undefined){
+ ST.q=q.trim();ST.radius=+$('#rad').value;stopPing();ST.ping=null;$('#pingbox').innerHTML='';
+ const d=ST.dec=dec!==undefined?dec:decode(ST.q);const best={};
+ const lowAI=d&&d.ai&&d.conf<.8;
+ LIST.forEach(l=>{
+  const s=S(l.sid);if(!s||s.km>ST.radius||l.qty<=0||l.mode==='Hidden')return;
+  let r=d?relate(d,l.dec):null;
+  if(!d&&ST.q.length>2){const x=sim(ST.q,l.raw);if(x>=.45)r=['verify',`Text match ${Math.round(x*100)}% only: part not decoded`];}
+  if(!r)return;
+  if(lowAI)r=['verify',`AI match ${Math.round(d.conf*100)}%: engineer confirms before fitting`];
+  const p=s.rel*freshF(s.age)*(r[0]==='verify'?.85:1);
+  const pick=Math.round(s.km/22*60+6),cour=Math.round(10+s.km/18*60);
+  const score=Math.min(pick,cour)+(1-p)*45+(r[0]==='verify'?15:r[0]==='drop-in'?5:0);
+  const o={s,l,rel:r[0],why:r[1],p,pick,cour,score};
+  if(!best[s.id]||score<best[s.id].score)best[s.id]=o;
+ });
+ ST.res=Object.values(best).sort((a,b)=>a.score-b.score);
+ ST.fix=(d&&d.fam==='motor')||!ST.res.length?SELLERS.filter(s=>s.kind==='repair'&&s.km<=ST.radius):[];
+ const askAI=!d&&AI&&ST.q.length>2&&dec===undefined;
+ drawB();
+ if(log&&ST.q&&!ST.res.length&&!askAI)save('misses',{q:ST.q.slice(0,120),km:ST.radius});
+ if(askAI)runAI(ST.q);
+}
+async function runAI(q){
+ ST.busy='Rules could not read this. Asking the AI normaliser…';drawDec();
+ try{
+  const r=await aiOne(q);if(ST.q!==q.trim())return;
+  ST.busy='';const d=fromAI(r,'AI normaliser');
+  if(d){ST.note=`AI read “${q}” as ${r.canonical}${r.reason?' · '+r.reason:''}`;search(q,d,true)}
+  else{ST.note='The AI normaliser could not map this to a part family we stock yet.';search(q,null,true)}
+ }catch(e){ST.busy='';ST.note=aiErr(e);search(q,null,true)}
+}
+
+/* ---------- Drawing ---------- */
+const PH=[
+ {t:'SKF 6205-2RS',n:'Seized bearing',svg:`<svg viewBox="0 0 90 64"><circle cx="45" cy="32" r="28" fill="#9aa3ad"/><circle cx="45" cy="32" r="21" fill="#5d6670"/><circle cx="45" cy="32" r="13" fill="#c9cfd5"/><circle cx="45" cy="32" r="8" fill="#2b3036"/><path d="M27 20 A21 21 0 0 1 63 20" fill="none" stroke="#e2e6ea" stroke-width="1"/><text x="45" y="11" font-size="6.5" text-anchor="middle" fill="#fff" font-family="sans-serif">SKF 6205-2RS</text></svg>`},
+ {t:'FENNER B-52',n:'Snapped V-belt',svg:`<svg viewBox="0 0 90 64"><path d="M14 18 Q45 4 76 18 Q88 32 76 46 Q45 60 20 46" fill="none" stroke="#2b2b2b" stroke-width="7" stroke-linecap="round"/><path d="M20 46 l-6 6 M20 46 l-8 -1" stroke="#2b2b2b" stroke-width="3"/><text x="47" y="16" font-size="6" fill="#ddd" text-anchor="middle" font-family="sans-serif">FENNER B-52</text></svg>`},
+ {t:'Motor 3 HP 1440 RPM 415 V',n:'Burnt motor plate',svg:`<svg viewBox="0 0 90 64"><rect x="6" y="8" width="78" height="48" rx="4" fill="#b8bec4" stroke="#6b737b"/><rect x="12" y="14" width="66" height="36" rx="2" fill="#e6e8ea"/><text x="45" y="25" font-size="6.5" text-anchor="middle" font-family="sans-serif" fill="#222">3 HP · 2.2 kW</text><text x="45" y="35" font-size="6.5" text-anchor="middle" font-family="sans-serif" fill="#222">1440 RPM · 415 V</text><text x="45" y="45" font-size="5.5" text-anchor="middle" font-family="sans-serif" fill="#555">3-PH IND. MOTOR</text></svg>`}
+];
+$('#photos').innerHTML=PH.map((p,i)=>`<button type="button" data-p="${i}" aria-label="Use photo: ${esc(p.n)}">${p.svg}<span>${esc(p.n)}</span></button>`).join('');
+
+function drawDec(){
+ const d=ST.dec,el=$('#dec');
+ const img=ST.img?`<img src="${esc(ST.img)}" alt="Your photo">`:'';
+ if(ST.busy){el.innerHTML=img+`<p style="margin:0"><b>${esc(ST.busy)}</b></p>`;return}
+ if(!ST.q){el.innerHTML=img+`<p class="small" style="margin:0">${esc(ST.note||'Nothing searched yet.')}</p>`;return}
+ const ph=ST.photo?`<p class="small" style="margin:0 0 6px">Read from photo: “${esc(ST.photo)}”.</p>`:'';
+ const nt=ST.note?`<p class="small" style="margin:0 0 6px">${esc(ST.note)}</p>`:'';
+ if(!d){el.innerHTML=img+ph+nt+`<span class="tag t-verify">Not decoded</span><h3>“${esc(ST.q)}”</h3><p class="small" style="margin:0">No rule matched${AI?' and the AI normaliser found no stocked part family':''}. Results below are text matches only and are marked verify.</p>`;return}
+ el.innerHTML=img+ph+nt+`<div class="row"><span class="tag ${d.ai?'t-ai':'t-exact'}">Part DNA · ${esc(d.method)}</span><span class="small">confidence ${Math.round(d.conf*100)}%${d.ai&&d.conf<.8?' · below 80%, every match is marked verify':''}</span></div><h3>${esc(d.label)}</h3><p style="margin:0">${esc(d.spec)}${d.brand?` · asked for ${esc(d.brand)}, any brand of the same size is shown`:''}</p>
+ <div class="row" style="margin-top:12px"><button class="go" id="urgent" ${ST.res.filter(r=>r.s.kind!=='repair').length?'':'disabled'}>Urgent: ping the top 3 to confirm</button><span class="small">They get a WhatsApp YES/NO. The first YES locks the part.</span></div>`;
+}
+const R=k=>Math.sqrt(Math.min(k,15)/15)*185;
+function xy(s){const r=R(s.km),a=s.deg*Math.PI/180;return [210+r*Math.sin(a),210-r*Math.cos(a)]}
+function drawRadar(){
+ const rank={};ST.res.forEach((o,i)=>rank[o.s.id]=[i+1,o.rel]);
+ const pg=ST.ping,fx=new Set(ST.fix.map(s=>s.id));
+ let g=`<circle cx="210" cy="210" r="${R(ST.radius)}" fill="var(--blueT)"/>`;
+ g+=[2,5,10,15].map(k=>`<circle cx="210" cy="210" r="${R(k)}" fill="none" stroke="var(--line)" stroke-dasharray="${k===ST.radius?'0':'3 4'}"/><text x="213" y="${210-R(k)+13}" font-size="11" fill="var(--mute)">${k} km</text>`).join('');
+ SELLERS.forEach(s=>{
+  const [x,y]=xy(s),rk=rank[s.id];
+  if(s.kind==='repair'){g+=`<path d="M${x} ${y-7}l7 7l-7 7l-7-7z" fill="${fx.has(s.id)?'var(--ink)':'none'}" stroke="var(--mute)"/>`;return}
+  if(!rk){g+=`<circle cx="${x}" cy="${y}" r="3" fill="var(--mute)" opacity=".6"/>`;return}
+  const red=rk[1]==='verify',col=red?'var(--red)':'var(--blue)';
+  if(pg&&pg.ids.includes(s.id)&&pg.st[s.id]==='waiting')g+=`<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="var(--red)" stroke-width="2" style="animation:pulse 1.4s infinite"/>`;
+  const win=pg&&pg.win===s.id;
+  g+=`<circle cx="${x}" cy="${y}" r="${win?11:8}" fill="${rk[1]==='exact'?col:'var(--bg)'}" stroke="${col}" stroke-width="${win?4:2.5}"/><text x="${x+12}" y="${y+5}" font-size="14" font-weight="700" fill="var(--ink)">${rk[0]}</text>`;
+ });
+ g+=`<rect x="201" y="201" width="18" height="18" fill="var(--red)"/><text x="210" y="196" font-size="12" text-anchor="middle" fill="var(--ink)" font-weight="600">Your plant</text>`;
+ $('#radar').innerHTML=g;
+}
+function drawRes(){
+ const pg=ST.ping;
+ $('#rh').textContent=ST.res.length?`${ST.res.length} holder${ST.res.length>1?'s':''} within ${ST.radius} km, ranked by expected time-to-hand`:ST.busy?'Waiting for the AI normaliser':`No holder within ${ST.radius} km`;
+ $('#res').innerHTML=ST.res.map((o,i)=>{
+  const st=pg&&pg.st[o.s.id];
+  const pst=st?` · <b style="font-size:14px;color:${st==='yes'?'var(--blue)':st==='no'?'var(--red)':'var(--mute)'}">${{waiting:'pinged, waiting',yes:'confirmed YES',no:'said NO',released:'released'}[st]}</b>`:'';
+  return `<li class="${pg&&pg.win===o.s.id?'win':''}"><span class="n">${i+1}</span>
+  <div class="top"><b>${esc(o.s.name)}</b><span class="eta">${Math.min(o.pick,o.cour)} min</span></div>
+  <div class="row small"><span class="tag t-${o.rel==='exact'?'exact':o.rel==='drop-in'?'drop':'verify'}">${o.rel}</span>${kindT(o.s)}${o.l.mode==='Pool'&&o.s.kind!=='factory'?' · lends via Pool':''} · ${o.s.km} km · ${freshT(o.s.age)} · ${Math.round(o.p*100)}% likely${pst}</div>
+  <div class="small">Sheet says “${esc(o.l.raw)}”, qty ${esc(o.l.qty)} · ${esc(o.why)} · pickup ${o.pick} min, courier ${o.cour} min</div></li>`}).join('')||(ST.busy?'':'<li style="display:block">Logged to the miss map. Try a wider radius, or see repair options below.</li>');
+ $('#fix').innerHTML=ST.fix.length?`<div class="fix"><b>Fix-or-Fetch</b><p class="small" style="margin:2px 0 8px">Repair may beat replacement here.</p>${ST.fix.map(s=>`<div>◇ <b>${esc(s.name)}</b> · ${s.km} km · ${esc(s.fix)}</div>`).join('')}</div>`:'';
+}
+function drawB(){drawDec();drawRadar();drawRes();drawLive()}
+function drawAll(){drawB();drawCluster()}
+
+/* ---------- Live dealer phone (room capability) ---------- */
+let ROOM=null,ROOMOK=false,DEALERS=0,CUR=null;
+function drawLive(){
+ const el=$('#livebox');
+ if(!ROOM){el.className='live';el.innerHTML=`<b>Dealer replies are simulated here.</b> <span class="small">${ROOMOK===null?'The live phone link is not available in this view.':'Connecting the live phone link…'}</span>`;return}
+ el.className='live'+(DEALERS?' on':'');
+ el.innerHTML=DEALERS?`<b>Live dealer phone connected.</b> <span class="small">The top-ranked seller's ping goes to that phone; the other two reply on their own.</span>`:`<b>No live dealer phone yet.</b> <span class="small">Open this page on a second device and pick Dealer phone, so a teammate can tap YES for real. Until then replies are simulated.</span>`;
+}
+function emit(t,d){if(ROOM)ROOM.emit(t,d).catch(()=>{})}
+function sendPing(){const pg=ST.ping;if(!pg||!pg.live)return;const f=S(pg.ids[0]),o=ST.res.find(r=>r.s.id===f.id);emit('ping',{pid:pg.pid,seller:f.name,km:f.km,part:ST.dec?ST.dec.label:ST.q,raw:o?o.l.raw:'',at:pg.t0})}
+function sendState(){const pg=ST.ping;if(!pg||!pg.live)return;emit('state',{pid:pg.pid,st:pg.st[pg.ids[0]],code:pg.code||'',win:pg.win?S(pg.win).name:''})}
+function drawDealer(){
+ $('#dlstat').textContent=!ROOM?(ROOMOK===null?'The live link is not available in this view: open the page on claude.ai, signed in, on both devices.':'Connecting…'):ST.view==='dealer'?'Connected. Waiting for an urgent ping from the engineer’s screen.':'Connected.';
+ const c=CUR,ch=$('#dchat'),ph=$('#dphone');
+ if(!c){$('#dname').textContent='Dealer';ch.innerHTML='<div class="msg">No pings yet. Keep this screen open.</div>';return}
+ $('#dname').textContent=String(c.seller||'Dealer').slice(0,60);
+ const t=new Date(+c.at||Date.now()).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+ let h=`<div class="msg"><b>LineRescue</b> · ${esc(t)}<br>Urgent: ${esc(c.part)} needed ${esc(c.km)} km away (Hingna MIDC). Your sheet: “${esc(c.raw)}”. Tap YES if it's on your shelf now.</div>`;
+ if(c.st==='waiting')h+=`<div class="btns"><button class="alt" id="dyes">YES, on the shelf</button><button id="dno">NO</button></div>`;
+ else if(c.st==='yes')h+=`<div class="msg me">YES, on the shelf</div><div class="msg">Locked for 20 min. The buyer will show gate pass <b>${esc(c.code)}</b> at your counter. Collect payment by UPI on pickup.</div>`;
+ else if(c.st==='no')h+=`<div class="msg me">NO</div><div class="msg">Thanks. We've marked it out of stock on your listing.</div>`;
+ else if(c.st==='released')h+=`<div class="msg">Thanks, ${esc(c.win||'another seller')} confirmed first. No action needed.</div>`;
+ else if(c.st==='sent')h+=`<div class="msg me">${esc(c.mine)}</div><div class="msg small">Sending…</div>`;
+ ch.innerHTML=h;
+ if(c.st==='waiting'&&!c.rang){c.rang=1;ph.classList.remove('ringing');void ph.offsetWidth;ph.classList.add('ringing');try{navigator.vibrate&&navigator.vibrate([300,120,300])}catch(e){}}
+}
+
+/* ---------- Ping-to-Confirm ---------- */
+let tick=null;
+function stopPing(){if(ST.ping)ST.ping.auto.forEach(clearTimeout);clearInterval(tick)}
+function startPing(){
+ const c=ST.res.filter(o=>o.s.kind!=='repair'&&!(ST.ping&&ST.ping.done&&ST.ping.done.includes(o.s.id))).slice(0,3);
+ if(!c.length){noLuck();return}
+ const prevDone=ST.ping?ST.ping.done:[];
+ const pg=ST.ping={pid:'p'+Date.now().toString(36),ids:c.map(o=>o.s.id),st:{},t0:Date.now(),win:null,done:prevDone.concat(c.map(o=>o.s.id)),log:{},auto:[],live:!!(ROOM&&DEALERS)};
+ c.forEach((o,i)=>{
+  pg.st[o.s.id]='waiting';
+  if(i===0&&pg.live)return;
+  const delay=i===0?30:Math.round(5+(1-o.s.rel)*45),ans=o.p>=.7?'yes':'no';
+  pg.auto.push(setTimeout(()=>answer(o.s.id,ans),delay*1000));
+ });
+ pg.sent=c.length;
+ clearInterval(tick);tick=setInterval(drawPing,500);$('#pingbox').dataset.won='';
+ sendPing();drawPing();drawRadar();drawRes();
+}
+function answer(id,a){
+ const pg=ST.ping;if(!pg||pg.win||pg.st[id]!=='waiting')return;
+ pg.st[id]=a;pg.log[id]=Math.round((Date.now()-pg.t0)/1000);
+ if(a==='yes'){
+  pg.win=id;pg.auto.forEach(clearTimeout);
+  pg.ids.forEach(x=>{if(pg.st[x]==='waiting')pg.st[x]='released'});
+  const o=ST.res.find(r=>r.s.id===id);
+  pg.code='LR-'+String(4100+live.orders.length*37+Math.round(o.s.km*10));
+  clearInterval(tick);save('pings',{sent:pg.sent,yes:1});
+ }else{
+  const o=ST.res.find(r=>r.s.id===id);if(o){o.l.qty=0;GONE.add(o.l.sid+'|'+o.l.raw)}
+  if(pg.ids.every(x=>pg.st[x]!=='waiting')){save('pings',{sent:pg.sent,yes:0});setTimeout(retry,900)}
+ }
+ sendState();drawPing();drawRadar();drawRes();
+}
+function retry(){
+ const keep=ST.ping;
+ if(ST.radius<15){$('#rad').value='15';search(ST.q,ST.dec);ST.ping=keep;}
+ const left=ST.res.filter(o=>o.s.kind!=='repair'&&!keep.done.includes(o.s.id));
+ if(left.length)startPing();else noLuck();
+}
+function noLuck(){
+ clearInterval(tick);save('misses',{q:ST.q.slice(0,120),km:ST.radius});
+ ST.fix=SELLERS.filter(s=>s.kind==='repair'&&s.km<=ST.radius);
+ $('#pingbox').innerHTML=`<div class="dec" style="margin-top:16px"><b>No one confirmed.</b> Logged to the miss map; repair options are shown beside the results.</div>`;
+ drawRes();
+}
+function drawPing(){
+ const pg=ST.ping;if(!pg)return;
+ const first=S(pg.ids[0]),o0=ST.res.find(o=>o.s.id===pg.ids[0]);
+ const left=Math.max(0,180-Math.round((Date.now()-pg.t0)/1000));
+ if(!pg.win&&left===0){pg.auto.forEach(clearTimeout);pg.ids.forEach(x=>{if(pg.st[x]==='waiting')pg.st[x]='no'});sendState();save('pings',{sent:pg.sent,yes:0});retry();return}
+ const part=ST.dec?ST.dec.label:ST.q;
+ const reply=pg.st[first.id]==='yes'?'<div class="msg me">YES, on the shelf</div><div class="msg">Locked for 20 min. Gate pass sent to the buyer.</div>':pg.st[first.id]==='no'?'<div class="msg me">NO</div>':pg.st[first.id]==='released'?'<div class="msg">Thanks, found elsewhere. No action needed.</div>':'';
+ const box=$('#pingbox');
+ if(pg.win&&box.dataset.won===pg.win)return;
+ box.dataset.won=pg.win||'';
+ box.innerHTML=`<div class="row" style="margin-top:18px;justify-content:space-between;align-items:flex-end">
+  <div><div class="small">${pg.win?'Confirmed in':'Waiting for a YES'}</div><div class="clock">${pg.win?pg.log[pg.win]+' s':`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`}</div></div>
+  <ul class="st" style="flex:1 1 220px">${pg.ids.map(x=>`<li><span>${esc(S(x).name)}</span><span style="color:${pg.st[x]==='yes'?'var(--blue)':pg.st[x]==='no'?'var(--red)':'var(--mute)'}">${{waiting:'waiting…',yes:`YES in ${pg.log[x]} s`,no:`NO in ${pg.log[x]} s`,released:'released'}[pg.st[x]]}</span></li>`).join('')}</ul></div>
+ <div class="phone"><div class="bar"><span>${esc(first.name)}'s phone${pg.live?' · live on a teammate’s device':''}</span><span>WhatsApp</span></div>
+  <div class="chat"><div class="msg"><b>LineRescue</b><br>Urgent: ${esc(part)} needed ${first.km} km away (Hingna MIDC). Your sheet: “${esc(o0?o0.l.raw:'')}”. Tap YES if it's on your shelf now.</div>${reply}
+  ${pg.st[first.id]==='waiting'?`<div class="btns"><button id="pyes" class="alt">YES</button><button id="pno">NO</button></div>`:''}</div>
+  <p class="small" style="margin:8px 4px 0">${pg.live?'Waiting for your teammate to tap on the dealer phone. You can still answer here.':'Play the dealer: tap YES or NO. Unanswered, this phone replies on its own after 30 s.'}</p></div>
+ ${pg.win?handover():''}`;
+}
+let mode='pick';
+function handover(){
+ const o=ST.res.find(r=>r.s.id===ST.ping.win),fee=Math.round(40+o.s.km*12),pool=o.s.mode==='Pool'||o.l.mode==='Pool';
+ return `<div class="pass"><div class="small">Part locked at</div><h3 style="font-size:22px">${esc(o.s.name)}</h3>
+ <div class="choice"><button id="mp" aria-pressed="${mode==='pick'}"><b>Self-pickup</b><span class="small">${o.pick} min · send your own rider</span></button>
+ <button id="mc" aria-pressed="${mode==='cour'}"><b>Courier dispatch</b><span class="small">${o.cour} min · about ₹${fee} (mock quote)</span></button></div>
+ <div class="row" style="margin-top:14px;justify-content:space-between"><div><div class="small">Gate pass, valid 20 min</div><div class="code">${esc(ST.ping.code)}</div></div>
+ <button class="go" id="got">Part in hand</button></div>
+ ${pool?`<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><b>Cluster Spares Pool borrow</b><ul class="small" style="margin:4px 0 0;padding-left:1.2em"><li>Refundable hold: about ₹${Math.round(900+o.s.km*40)} plus a ₹60 lending fee (mock amounts)</li><li>Replacement ordered for ${esc(o.s.name)} from Vidarbha Power Transmission, due tomorrow (mock)</li><li>The hold is released when the replacement reaches the lender</li></ul></div>`:`<p class="small" style="margin:8px 0 0">Show the code at the counter. Pay the seller by UPI on pickup.</p>`}</div>`;
+}
+function closeOrder(){
+ const pg=ST.ping,o=ST.res.find(r=>r.s.id===pg.win),eta=mode==='pick'?o.pick:o.cour,tth=Math.max(1,Math.round(pg.log[pg.win]/60+eta));
+ const part=ST.dec?ST.dec.label:ST.q;
+ o.l.qty=Math.max(0,o.l.qty-1);
+ $('#pingbox').innerHTML=`<div class="pass"><h3 style="font-size:24px">Line back in about ${tth} min</h3><p style="margin:6px 0 0">${esc(o.s.name)}'s reliability goes up and its stock count drops by one. The order is on the cluster dashboard.</p><button style="margin-top:10px" id="toc">Open dashboard</button></div>`;
+ ST.ping=null;save('orders',{part:part.slice(0,80),seller:o.s.name,tth});drawRadar();drawRes();
+}
+
+/* ---------- Cluster ---------- */
+function drawCluster(){
+ const ord=[...SAMPLEORD,...[...live.orders].sort((a,b)=>(a.at||0)-(b.at||0))],ts=ord.map(o=>+o.tth||0).sort((a,b)=>a-b),med=ts.length?ts[Math.floor((ts.length-1)/2)]:0;
+ const base=+$('#base').value||24,saved=ord.reduce((a,o)=>a+Math.max(0,base*60-(+o.tth||0)),0)/60;
+ const sent=9+live.pings.reduce((a,p)=>a+(+p.sent||0),0),yes=6+live.pings.reduce((a,p)=>a+(+p.yes||0),0);
+ $('#chs').textContent=`${SELLERS.filter(s=>s.kind==='dealer').length} dealers, ${SELLERS.filter(s=>s.kind==='factory').length} factories and ${SELLERS.filter(s=>s.kind==='repair').length} repair shops live · ${LIST.length} listings`;
+ $('#kpi').innerHTML=[[ord.length,'orders closed'],[med+' min','median time to hand'],[Math.round(yes/Math.max(1,sent)*100)+'%','pings answered YES'],[Math.round(saved)+' h','line hours saved vs your usual wait']].map(([v,l])=>`<div><b>${esc(v)}</b><span class="small">${esc(l)}</span></div>`).join('');
+ const mx=Math.max(60,...ts);
+ $('#tth').innerHTML=ord.map(o=>`<div><span>${esc(o.part)}${o.sample?' <span class="small">sample</span>':''}</span><i style="width:${Math.min(100,(+o.tth||0)/mx*100)}%"></i><span>${esc(o.tth)} min</span></div>`).join('');
+ const ms=[...[...live.misses].sort((a,b)=>(b.at||0)-(a.at||0)).map(m=>({q:m.q,km:m.km,when:new Date(+m.at||Date.now()).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})})),...SAMPLEMISS];
+ $('#miss').innerHTML='<thead><tr><th>Searched for</th><th>When</th><th>Radius</th></tr></thead><tbody>'+ms.slice(0,30).map(m=>`<tr><td>${esc(m.q)}</td><td>${esc(m.when)}</td><td>${esc(m.km)} km</td></tr>`).join('')+'</tbody>';
+ $('#relb').innerHTML=SELLERS.filter(s=>s.kind!=='repair').sort((a,b)=>b.rel-a.rel).map(s=>`<div><span>${esc(s.name)}</span><i class="${s.rel<.75?'r':''}" style="width:${s.rel*100}%"></i><span>${Math.round(s.rel*100)}%</span></div>`).join('');
+ $('#cnote').textContent=`Entries marked "sample" are made-up history to show the dashboard. ${DB?'Orders, misses, pings and new stock are saved and shared with everyone who opens this page.':'Everything you do is added live in this tab.'}`;
+}
+
+/* ---------- Stock import ---------- */
+const SAMPLESHEET=[['Sr','Item Discription','Make','Bal Qty','Rack'],[1,'SKF 6205 ZZ','',4,'R2'],[2,'Brg 25x52 sealed','',2,'R2'],[3,'6205-2RS','NBC',6,'R3'],[4,'V Belt B52','Fenner',5,'B1'],[5,'fenner b-52','',2,'B1'],[6,'6305 2rs c3','SKF',3,'R4'],[7,'ball bearing 6204','',7,'R2'],[8,'Contactor 32A 415V AC coil','Schneider',2,'E1'],[9,'oil seal 35x52x7','',10,'S1'],[10,'Grease gun','',1,'T1'],[11,'MCB 16A','',4,'E2'],[12,'Brg 6206 zz','',3,'R2'],[13,'LC1D32 contector','Schneider',1,'E1'],[14,'bearing 30 bore 72 od rubber','',2,'R3'],[15,'seal 40*62*8 oil','',6,'S1']];
+let IMP=null;
+$('#who').onchange=()=>{$('#newshop').hidden=$('#who').value!=='new'};
+function guess(rows){
+ const h=rows[0].map(x=>String(x??'')),body=rows.slice(1).filter(r=>r.some(c=>String(c??'').trim()));
+ let part=0,bestHits=-1;
+ h.forEach((_,c)=>{const hits=body.filter(r=>decode(r[c])).length+body.filter(r=>/[a-z]{3}/i.test(String(r[c]??''))).length*.1;if(hits>bestHits){bestHits=hits;part=c}});
+ let qty=h.findIndex(x=>/qty|quantity|stock|bal|nos/i.test(x));
+ if(qty<0)qty=h.findIndex((x,c)=>c!==part&&!/sr|s\.?no|serial/i.test(x)&&body.every(r=>r[c]===''||r[c]==null||!isNaN(+r[c])));
+ const make=h.findIndex(x=>/make|brand|mfg|company/i.test(x));
+ return {h,body,part,qty,make,ai:{}};
+}
+function runImport(rows){IMP=guess(rows);drawImp()}
+function drawImp(){
+ const g=IMP,opt=sel=>g.h.map((x,i)=>`<option value="${i}" ${i===sel?'selected':''}>${esc(x||'Column '+(i+1))}</option>`).join('');
+ const rows=g.body.map(r=>{const full=[r[g.part],g.make>=0?r[g.make]:''].filter(Boolean).join(' '),a=g.ai[full];let dec=decode(full);if(!dec&&a&&a.canonical){const d=decode(a.canonical);if(d)dec={...d,method:'AI normaliser',ai:true,conf:a.conf}};return {raw:String(r[g.part]??''),full,qty:g.qty>=0?+r[g.qty]||0:1,dec,canonical:dec&&dec.ai?a.canonical:''}});
+ g.rows=rows;
+ const n1=rows.filter(r=>r.dec&&r.dec.method==='code rules').length,n2=rows.filter(r=>r.dec&&r.dec.method==='size lookup').length,n4=rows.filter(r=>r.dec&&r.dec.ai).length,n3=rows.length-n1-n2-n4;
+ const miss=rows.filter(r=>!r.dec&&!(r.full in g.ai)).length;
+ $('#imp').innerHTML=`<div class="row"><label style="margin:0">Part column <select id="cp">${opt(g.part)}</select></label><label style="margin:0">Quantity column <select id="cq"><option value="-1">None</option>${opt(g.qty)}</select></label></div>
+ <div class="sum"><div><b>${n1}</b><span class="small">decoded by code rules</span></div><div><b>${n2}</b><span class="small">matched by size</span></div><div><b>${n4}</b><span class="small">read by AI</span></div><div><b style="color:var(--red)">${n3}</b><span class="small">need review</span></div></div>
+ ${AI&&miss?`<div class="row" style="margin-bottom:12px"><button id="impai">Ask AI to read the ${miss} rows rules missed</button><span class="small" id="impaim">AI matches are shown with their confidence; the seller approves before publishing.</span></div>`:''}
+ <div class="scroll"><table class="stack"><thead><tr><th>Sheet says</th><th>Becomes</th><th>How</th><th>Qty</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.full)}</td><td>${r.dec?`<b>${esc(r.dec.label)}</b><br><span class="small">${esc(r.dec.spec)}</span>`:'<span class="small">Not a part we can decode yet</span>'}</td><td>${r.dec?`<span class="tag ${r.dec.ai?'t-ai':'t-exact'}">${esc(r.dec.method)}${r.dec.ai?' · '+Math.round(r.dec.conf*100)+'%':''}</span>`:'<span class="tag t-verify">review</span>'}</td><td>${esc(r.qty)}</td></tr>`).join('')}</tbody></table></div>
+ <div class="row" style="margin-top:14px"><button class="go" id="pub">Publish ${rows.filter(r=>r.dec&&r.qty>0).length} listings</button><span class="small" id="pubm">Rows needing review stay private until the seller fixes them.</span></div>`;
+}
+async function impAI(){
+ const b=$('#impai');if(b){b.disabled=true;b.textContent='AI is reading the rows…'}
+ const todo=IMP.rows.filter(r=>!r.dec&&!(r.full in IMP.ai)).map(r=>r.full).slice(0,40);
+ try{const out=await aiBatch(todo);todo.forEach((t,i)=>IMP.ai[t]=out[i]||{canonical:'',conf:0});drawImp()}
+ catch(e){if(b){b.disabled=false;b.textContent='Try the AI again'}const m=$('#impaim');if(m)m.textContent=aiErr(e)}
+}
+async function publish(){
+ let id=$('#who').value;const md=$('#lmode').value;
+ const items=IMP.rows.filter(r=>r.dec&&r.qty>0).map(r=>[r.full.slice(0,120),r.qty,md,r.canonical||'']);
+ $('#pub').disabled=true;
+ if(id==='new'){
+  const name=$('#nsn').value.trim()||'New shop';
+  await save('sellers',{name:name.slice(0,60),km:Math.min(15,Math.max(.2,+$('#nsk').value||2)),deg:Math.round(Math.random()*360),items});
+  $('#pubm').textContent=`Published ${items.length} listings for ${name}. They show up in Breakdown search now.`;
+ }else{
+  const s=S(id);
+  await save('sellers',{base:id,name:s.name,items});
+  $('#pubm').textContent=`Published ${items.length} listings for ${s.name}. They show up in Breakdown search now.`;
+ }
+ if(ST.q)search(ST.q,ST.dec);
+}
+function parseCSV(t){return t.split(/\r?\n/).filter(Boolean).map(l=>{const o=[];let c='',q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===','&&!q){o.push(c);c=''}else c+=ch}o.push(c);return o.map(x=>x.trim())})}
+
+/* ---------- Accuracy test ---------- */
+const TSAMPLE=`SKF 6205-2RSH,6205-2RS
+6205 ZZ,6205-ZZ
+brg 6205 2rs nbc,6205-2RS
+Bearing 25x52x15 sealed,6205-2RS
+6305 2RS C3,6305-2RS
+ball brg 6204,6204
+6204-ZZ FAG,6204-ZZ
+BRG.6206 Z Z,6206-ZZ
+6203 rubber seal both side,6203-2RS
+deep groove bearing bore 30 OD 62,6206
+bearing 30 x 72,6306
+SKF 6207 2Z,6207-ZZ
+SKF 6205-2RS1,6205-2RS
+6305ZZC3,6305-ZZ
+brg 25 id 52 od,6205
+6206 2 rs,6206-2RS
+bearing 6308,6308
+बेयरिंग 6205 2RS,6205-2RS
+bearing chhota 6204 wala,6204
+fenner B52,B-52
+V belt B-54,B-54
+A 42 vbelt,A-42
+SPZ 1000 belt,SPZ-1000
+Gates b 52,B-52
+belt for blower B fifty two,B-52
+V-belt C-90,C-90
+belt SPA1250,SPA-1250
+fan belt A-36 dunlop,A-36
+pulley belt b 60 no.,B-60
+contactor 32A 415V coil,CTR 32A
+Schneider LC1D32 contactor,CTR 32A
+contactor 40 amp,CTR 40A
+contactor 9A 230V,CTR 9A
+oil seal 35x52x7,SEAL 35x52x7
+seal 40*62*8 oil,SEAL 40x62x8
+oil seal 25 x 40 x 7,SEAL 25x40x7
+3 HP motor 1440 RPM,MOTOR 3HP
+motor 2.2 kw 1440,MOTOR 3HP
+5hp 4 pole motor,MOTOR 5HP
+7.5 hp motor,MOTOR 7.5HP`;
+let TSET=[],TAI={},TSRC='sample';
+function loadSet(txt,src){TSET=txt.split(/\r?\n/).map(l=>{const i=l.lastIndexOf(',');return i>0?[l.slice(0,i).trim(),l.slice(i+1).trim()]:null}).filter(x=>x&&x[0]&&x[1]).slice(0,300);TAI={};TSRC=src;drawAcc()}
+function drawAcc(){
+ const rows=TSET.map(([raw,exp])=>{const r=canon(decode(raw)),a=TAI[raw],ai=r?r:a?canon(a.canonical?decode(a.canonical):null):'';return {raw,exp,r,ok1:norm(r)===norm(exp),ai,ok2:norm(ai)===norm(exp),asked:!r&&!!a}});
+ const n=rows.length,k1=rows.filter(x=>x.ok1).length,k2=rows.filter(x=>x.ok2).length,ran=Object.keys(TAI).length>0;
+ ACC={n,k1,k2,ran};
+ $('#accn').innerHTML=`<div class="r"><span class="small">Rules only</span><b>${n?Math.round(k1/n*100):0}%</b><span class="small">${k1} of ${n} lines correct</span><i style="width:${n?k1/n*100:0}%"></i></div>
+ <div><span class="small">Rules + AI fallback</span><b>${ran?Math.round(k2/n*100)+'%':'–'}</b><span class="small">${ran?`${k2} of ${n} lines correct`:'Not run yet'}</span><i style="width:${ran&&n?k2/n*100:0}%"></i></div>
+ <div class="r"><span class="small">Test set</span><b>${n}</b><span class="small">${TSRC==='sample'?'sample lines written for this prototype':'your own lines'}</span></div>`;
+ $('#acct').innerHTML='<thead><tr><th>Messy line</th><th>Answer</th><th>Rules read</th><th>With AI</th></tr></thead><tbody>'+rows.map(x=>`<tr><td>${esc(x.raw)}</td><td>${esc(x.exp)}</td><td class="${x.ok1?'ok':'bad'}">${esc(x.r||'no rule')}${x.ok1?' ✓':' ✗'}</td><td class="${x.ok2?'ok':x.asked||ran?'bad':''}">${x.r?'(rules)':x.asked?esc(x.ai||'no answer')+(x.ok2?' ✓':' ✗'):'–'}</td></tr>`).join('')+'</tbody>';
+ $('#runai').disabled=!AI||!rows.some(x=>!x.r&&!(x.raw in TAI));
+ if(!AI){$('#accm').textContent=AIoff||'AI is not available in this view, so only the rules score shows.';$('#accm').dataset.off=1}else if($('#accm').dataset.off){$('#accm').textContent='';delete $('#accm').dataset.off}
+}
+let ACC={};
+async function accAI(){
+ const todo=TSET.map(x=>x[0]).filter(raw=>!canon(decode(raw))&&!(raw in TAI));if(!todo.length)return;
+ $('#runai').disabled=true;$('#accm').textContent=`AI is reading ${todo.length} lines…`;
+ try{
+  for(let i=0;i<todo.length;i+=40){const part=todo.slice(i,i+40),out=await aiBatch(part);part.forEach((t,j)=>TAI[t]=out[j]||{canonical:'',conf:0})}
+  $('#accm').textContent='Done. Lines the AI got wrong are the ones to add rules for next.';
+ }catch(e){$('#accm').textContent=aiErr(e)}
+ drawAcc();
+}
+
+/* ---------- Views ---------- */
+const VIEWS=['breakdown','dealer','stock','cluster','accuracy'];
+function show(v){
+ ST.view=v;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
+ VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
+ if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
+ if(v==='cluster')drawCluster();
+ if(v==='dealer'){drawDealer();if(ROOM)emit('hello',{})}
+ if(ROOM)ROOM.presence({role:v==='dealer'?'dealer':'engineer'}).catch(()=>{});
+}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS.includes(h))show(h)});
+
+/* ---------- Events ---------- */
+$('#askf').onsubmit=e=>{e.preventDefault();ST.photo='';ST.img='';ST.note='';search($('#q').value)};
+$('#rad').onchange=()=>{if(ST.q&&!ST.ping)search(ST.q,ST.dec)};
+$('#photos').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=PH[+b.dataset.p];$('#q').value=p.t;ST.img='';ST.note='Sample photo: its markings are read from the drawing, not by AI.';ST.photo=p.t;search(p.t)};
+$('#ph').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ stopPing();$('#pingbox').innerHTML='';
+ if(ST.img)URL.revokeObjectURL(ST.img);ST.img=URL.createObjectURL(f);ST.photo='';ST.note='';
+ if(!AI||!AIimg){ST.q='';ST.note=AI?'This view can’t send photos to AI. Type the code you can see on the part, or pick a sample photo.':'AI is not available in this view. Type the code you can see on the part, or pick a sample photo.';drawDec();$('#q').focus();return}
+ ST.q='';ST.busy='AI is reading the markings on your photo…';drawB();
+ try{
+  const r=await aiPhoto(await shrink(f));ST.busy='';ST.photo=r.seen||'no clear markings';
+  const q=r.canonical||r.seen;
+  if(!q){ST.note='The AI could not read a code on this photo. Try a closer, sharper shot of the markings or nameplate.';drawB();return}
+  $('#q').value=q;const d=fromAI({...r,canonical:r.canonical||r.seen},'vision + rules');
+  ST.note=r.reason?'AI: '+r.reason:'';
+  search(q,d||null);
+ }catch(err){ST.busy='';ST.note=aiErr(err);drawB()}
+};
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.id==='urgent')startPing();
+ if(t.id==='pyes')answer(ST.ping.ids[0],'yes');
+ if(t.id==='pno')answer(ST.ping.ids[0],'no');
+ if(t.id==='mp'||t.id==='mc'){mode=t.id==='mp'?'pick':'cour';$('#pingbox').dataset.won='';drawPing()}
+ if(t.id==='got')closeOrder();
+ if(t.id==='toc')show('cluster');
+ if(t.id==='pub')publish();
+ if(t.id==='impai')impAI();
+ if(t.id==='sample')runImport(SAMPLESHEET.map(r=>r.slice()));
+ if(t.id==='runai')accAI();
+ if(t.id==='useset')loadSet($('#tset').value,'own');
+ if(t.id==='resetset'){$('#tset').value=TSAMPLE;loadSet(TSAMPLE,'sample')}
+ if(t.id==='cpacc'){const a=ACC,txt=`Part DNA accuracy on ${a.n} ${TSRC==='sample'?'sample':'real'} messy strings: rules only ${Math.round(a.k1/Math.max(1,a.n)*100)}% (${a.k1}/${a.n})`+(a.ran?`, rules + AI fallback ${Math.round(a.k2/Math.max(1,a.n)*100)}% (${a.k2}/${a.n})`:'')+'.';navigator.clipboard.writeText(txt).then(()=>$('#accm').textContent='Copied: '+txt,()=>$('#accm').textContent=txt)}
+ if((t.id==='dyes'||t.id==='dno')&&CUR&&CUR.st==='waiting'){const a=t.id==='dyes'?'yes':'no';CUR.st='sent';CUR.mine=a==='yes'?'YES, on the shelf':'NO';drawDealer();emit('answer',{pid:CUR.pid,a})}
+ if(t.id==='wipe')wipe(t);
+});
+document.addEventListener('change',e=>{
+ if(e.target.id==='cp'){IMP.part=+e.target.value;drawImp()}
+ if(e.target.id==='cq'){IMP.qty=+e.target.value;drawImp()}
+});
+$('#base').oninput=drawCluster;
+$('#sheet').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{
+  if(/\.csv$/i.test(f.name)||!window.XLSX){runImport(parseCSV(await f.text()));return}
+  const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+  const hi=rows.findIndex(r=>r.filter(c=>String(c).trim()).length>=2);runImport(rows.slice(Math.max(0,hi)));
+ }catch(err){$('#imp').innerHTML=`<p>Couldn't read that file: ${esc(err.message)}</p>`}
+};
+let wipeArm=0;
+async function wipe(b){
+ if(!wipeArm){wipeArm=1;b.textContent='Click again to clear every saved order, miss and listing';setTimeout(()=>{wipeArm=0;b.textContent='Clear saved demo data'},5000);return}
+ wipeArm=0;b.disabled=true;$('#wipem').textContent='Clearing…';
+ try{for(const c of ['orders','misses','sellers','pings']){const s=await DB.collection(c).get();for(const d of s.docs)await DB.collection(c).doc(d.id).delete()}$('#wipem').textContent='Cleared. The dashboard shows only the sample history now.'}
+ catch(e){$('#wipem').textContent='Could not clear everything: you may not have permission to change this page’s data.'}
+ b.disabled=false;b.textContent='Clear saved demo data';
+}
+
+/* ---------- Header status ---------- */
+function cap(id,on,txt){const el=$(id);el.className=on?'on':'';el.textContent=txt}
+function capAI(){cap('#cap-ai',!!AI,AI?(AIimg?'AI reading: photos and text':'AI reading: text only'):'AI reading: off')}
+
+/* ---------- Start mid-use ---------- */
+rebuild();
+$('#tset').value=TSAMPLE;loadSet(TSAMPLE,'sample');
+const H=window.claude?.hot;
+function boot(d){
+ const q=typeof d?.q==='string'&&d.q?d.q:'6205-2RS';
+ if(d?.rad&&['5','10','15'].includes(String(d.rad)))$('#rad').value=String(d.rad);
+ $('#q').value=q;search(q);drawCluster();
+ const h0=location.hash.slice(1);if(VIEWS.includes(h0)&&h0!=='breakdown')show(h0);
+}
+H?.snapshot?.(()=>({q:ST.q,rad:String(ST.radius)}));
+if(H?.ready)H.ready(boot);else boot(H?.data??{});
+
+const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+use('sample').then(async s=>{
+ AI=s||null;
+ if(AI){try{AIimg=!!(await AI.limits())?.images}catch(e){AIimg=false}}
+ capAI();drawAcc();if(IMP)drawImp();
+ if(AI&&ST.q&&!ST.dec&&!ST.ping)search(ST.q);
+});
+use('dictation').then(d=>{
+ if(!d)return;const b=$('#mic');b.hidden=false;let base='',on=false;
+ d.onPartial(({text})=>{$('#q').value=(base+' '+text).trim()});
+ d.onFinal(({text})=>{base=(base+' '+text).trim();$('#q').value=base});
+ d.onState(({state})=>{on=state==='listening';b.setAttribute('aria-pressed',String(on));b.textContent=on?'Stop':'Speak';if(!on&&base){const q=base;base='';ST.photo='';ST.img='';ST.note='From a voice note.';search(q)}});
+ b.onclick=()=>{if(on){d.stop().catch(()=>{});return}base='';d.start().catch(e=>{if(e?.code==='not_granted')b.hidden=true})};
+});
+use('room').then(r=>{
+ ROOMOK=r?true:null;ROOM=r;
+ if(!r){cap('#cap-room',false,'Live phone: off');drawLive();drawDealer();return}
+ r.onPeers(c=>{DEALERS=c.peers.filter(p=>!p.sameTab&&p.presence&&p.presence.role==='dealer').length;cap('#cap-room',true,DEALERS?`Live phone: ${DEALERS} connected`:'Live phone: ready');drawLive()},()=>{ROOM=null;ROOMOK=null;cap('#cap-room',false,'Live phone: off');drawLive();drawDealer()});
+ r.presence({role:ST.view==='dealer'?'dealer':'engineer'}).catch(()=>{});
+ r.on('ping',m=>{if(m.sameTab||ST.view!=='dealer')return;const d=m.data||{};if(typeof d.pid!=='string')return;CUR={pid:d.pid.slice(0,40),seller:String(d.seller||'').slice(0,60),km:+d.km||0,part:String(d.part||'').slice(0,80),raw:String(d.raw||'').slice(0,120),at:+d.at||Date.now(),st:'waiting'};drawDealer()});
+ r.on('state',m=>{if(m.sameTab||!CUR)return;const d=m.data||{};if(d.pid!==CUR.pid||!['yes','no','released','waiting'].includes(d.st))return;CUR.st=d.st;CUR.code=String(d.code||'').slice(0,20);CUR.win=String(d.win||'').slice(0,60);drawDealer()});
+ r.on('answer',m=>{if(m.sameTab)return;const d=m.data||{},pg=ST.ping;if(!pg||d.pid!==pg.pid||!['yes','no'].includes(d.a))return;answer(pg.ids[0],d.a)});
+ r.on('hello',m=>{if(m.sameTab)return;const pg=ST.ping;if(pg&&pg.live&&!pg.win)sendPing()});
+ drawLive();drawDealer();if(ST.view==='dealer')emit('hello',{});
+});
+use('db').then(db=>{
+ DB=db||null;
+ if(!db){cap('#cap-db',false,'Saved data: this tab only');drawCluster();return}
+ cap('#cap-db',true,'Saved data: shared');$('#wipe').hidden=false;
+ const tm=setTimeout(()=>cap('#cap-db',false,'Saved data: not reachable yet'),10000);
+ ['orders','misses','sellers','pings'].forEach(c=>db.collection(c).onSnapshot(s=>{
+  if(!s.metadata.fromCache){clearTimeout(tm);cap('#cap-db',true,'Saved data: shared')}
+  live[c]=s.docs.map(d=>({...d.data(),id:d.id}));rebuild();
+  if(c==='sellers'&&ST.q&&!ST.ping&&!ST.busy)search(ST.q,ST.dec);else drawCluster();
+ },()=>cap('#cap-db',false,'Saved data: unavailable')));
+});
+window.LR={decode,relate,canon};
+}
+</script>
+</body>
+</html>
